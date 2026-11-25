@@ -17,8 +17,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function getGatewayFailure(status: number, payload: unknown): GatewayFailure {
   const root = isRecord(payload) ? (payload as GatewayPayload) : undefined;
   const nested = isRecord(root?.error) ? root.error : undefined;
-  const suppliedMessage = root?.message ?? nested?.message;
-  const suppliedType = root?.type ?? nested?.type;
+  const suppliedMessage = root?.message ?? nested?.["message"];
+  const suppliedType = root?.type ?? nested?.["type"];
   const type = typeof suppliedType === "string" ? suppliedType.toLowerCase() : "";
   const message = typeof suppliedMessage === "string" ? suppliedMessage.trim().slice(0, 500) : "";
   const workspaceBlock =
