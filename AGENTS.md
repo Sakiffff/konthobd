@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep client-callable TanStack server functions in `src/lib/*.functions.ts` and AI credentials/provider calls in `*.server.ts` helpers so secrets never enter browser bundles.
+- Handle audio uploads through a bounded same-origin server route because multipart audio should not be serialized into server-function JSON.
+- Persist provider access denials in a private service-role-only table and stop all later calls to that provider until access is restored.
+- Store anonymous feedback metadata only; omit source phrases and translations to avoid collecting personal conversation content.

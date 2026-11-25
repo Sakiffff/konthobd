@@ -14,7 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      ai_gateway_provider_blocks: {
+        Row: {
+          blocked_at: string
+          message: string
+          provider_id: string
+        }
+        Insert: {
+          blocked_at?: string
+          message: string
+          provider_id: string
+        }
+        Update: {
+          blocked_at?: string
+          message?: string
+          provider_id?: string
+        }
+        Relationships: []
+      }
+      translation_feedback: {
+        Row: {
+          created_at: string
+          dialect: string
+          direction: string
+          id: string
+          note: string | null
+          was_helpful: boolean
+        }
+        Insert: {
+          created_at?: string
+          dialect: string
+          direction: string
+          id?: string
+          note?: string | null
+          was_helpful: boolean
+        }
+        Update: {
+          created_at?: string
+          dialect?: string
+          direction?: string
+          id?: string
+          note?: string | null
+          was_helpful?: boolean
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
