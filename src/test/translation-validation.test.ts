@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  MAX_FEEDBACK_NOTE_CHARACTERS,
+  MAX_TRANSLATION_CHARACTERS,
+} from "@/lib/translation-config";
+import { translationFeedbackSchema, translationRequestSchema } from "@/lib/translation-validation";
+
+describe("translator input limits", () => {
+  it("accepts a phrase at the 3,000-character limit and rejects one character more", () => {
+    const request = {
+      text: "a".repeat(MAX_TRANSLATION_CHARACTERS),
+      dialect: "sylheti",
+      direction: "regional_to_standard",
+    };
+
+    expect(translationRequestSchema.safeParse(request).success).toBe(true);
+    expect(
+      translationRequestSchema.safeParse({ ...request, text: `${request.text}a` }).success,
+    ).toBe(false);
+  });
+
+  it("accepts a feedback note at the 1,000-character limit and rejects one character more", () => {
+    const feedback = {
+      wasHelpful: false,
+      dialect: "chittagonian",
+      direction: "standard_to_regional",
+      note: "n".repeat(MAX_FEEDBACK_NOTE_CHARACTERS),
+    };
+
+    expect(translationFeedbackSchema.safeParse(feedback).success).toBe(true);
+    expect(
+      translationFeedbackSchema.safeParse({ ...feedback, note: `${feedback.note}n` }).success,
+    ).toBe(false);
+  });
+
+  it("rejects blank phrases and unsupported dialects", () => {
+    expect(
+      translationRequestSchema.safeParse({
+        text: "   ",
+        dialect: "sylheti",
+        direction: "regional_to_standard",
+      }).success,
+    ).toBe(false);
+    expect(
+      translationRequestSchema.safeParse({
+        text: "A phrase",
+        dialect: "unknown",
+        direction: "regional_to_standard",
+      }).success,
+    ).toBe(false);
+  });
+});
