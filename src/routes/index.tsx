@@ -541,7 +541,7 @@ async function transcribeRecording(audio: File): Promise<string> {
     let message = "Voice transcription could not finish. Please try again.";
     try {
       const payload: unknown = JSON.parse(raw);
-      if (isRecord(payload) && typeof payload.message === "string") message = payload.message;
+      if (isRecord(payload) && typeof payload["message"] === "string") message = payload["message"];
     } catch {
       // Keep the user-facing fallback when the service returns a non-JSON error.
     }
@@ -557,8 +557,8 @@ function extractTranscript(raw: string): string {
   try {
     const payload: unknown = JSON.parse(raw);
     if (isRecord(payload)) {
-      if (typeof payload.text === "string") return payload.text.trim();
-      if (typeof payload.transcript === "string") return payload.transcript.trim();
+      if (typeof payload["text"] === "string") return payload["text"].trim();
+      if (typeof payload["transcript"] === "string") return payload["transcript"].trim();
     }
   } catch {
     // Streaming transcription responses are parsed below.
@@ -573,8 +573,8 @@ function extractTranscript(raw: string): string {
     try {
       const event: unknown = JSON.parse(data);
       if (!isRecord(event)) continue;
-      if (typeof event.text === "string") finalText = event.text;
-      if (typeof event.delta === "string") fragments.push(event.delta);
+      if (typeof event["text"] === "string") finalText = event["text"];
+      if (typeof event["delta"] === "string") fragments.push(event["delta"]);
     } catch {
       // Ignore non-JSON SSE lines and keep collecting transcript events.
     }
