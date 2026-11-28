@@ -6,4 +6,5 @@
 - [x] Add a discreet support link with a manual bKash example-number dialog.
 - [x] Add a reduced-motion-aware, Bengali-script introduction above the microphone.
 - [x] Refine the introduction icon and phrase fade-out to match the supplied reference.
+- [x] Keep the phrase upright during its fade transition.
 - [ ] Verify live microphone transcription and playback with real speech on a device; the preview test uses a simulated microphone.

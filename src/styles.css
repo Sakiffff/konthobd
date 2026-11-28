@@ -160,15 +160,15 @@
   color: var(--color-accent-foreground);
 }
 
-@keyframes speech-intro-swirl-out {
+@keyframes speech-intro-fade-out {
   from {
     opacity: 1;
-    transform: translateY(0) rotate(0deg) scale(1);
+    transform: translateY(0);
   }
 
   to {
     opacity: 0;
-    transform: translateY(-1px) rotate(14deg) scale(0.94);
+    transform: translateY(-3px);
   }
 }
 
@@ -209,9 +209,8 @@
   display: inline-block;
 }
 
-.speech-intro-text.is-swirl {
-  transform-origin: center;
-  animation: speech-intro-swirl-out 420ms cubic-bezier(0.45, 0, 0.8, 0.35) both;
+.speech-intro-text.is-fading {
+  animation: speech-intro-fade-out 420ms ease-in-out both;
 }
 
 .speech-intro-caret {
@@ -237,7 +236,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .speech-echo,
-  .speech-intro-text.is-swirl,
+  .speech-intro-text.is-fading,
   .speech-intro-caret {
     animation: none;
   }

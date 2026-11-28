@@ -79,7 +79,7 @@ function TranslatorPage() {
     () => splitIntoGraphemes(DEFAULT_INTRO_PHRASE).length,
   );
   const [introMotionEnabled, setIntroMotionEnabled] = useState(false);
-  const [introSwirling, setIntroSwirling] = useState(false);
+  const [introFading, setIntroFading] = useState(false);
   const introPhrase = INTRO_PHRASES[introIndex] ?? DEFAULT_INTRO_PHRASE;
   const introGraphemes = splitIntoGraphemes(introPhrase);
 
@@ -94,14 +94,14 @@ function TranslatorPage() {
   useEffect(() => {
     if (!introMotionEnabled) {
       setIntroCharCount(introGraphemes.length);
-      setIntroSwirling(false);
+      setIntroFading(false);
       return;
     }
 
     let timer: number | undefined;
     let typedCount = 0;
     setIntroCharCount(0);
-    setIntroSwirling(false);
+    setIntroFading(false);
 
     const typeNextGrapheme = () => {
       typedCount += 1;
@@ -113,11 +113,11 @@ function TranslatorPage() {
       }
 
       timer = window.setTimeout(() => {
-        setIntroSwirling(true);
+        setIntroFading(true);
         timer = window.setTimeout(() => {
           setIntroIndex((current) => (current + 1) % INTRO_PHRASES.length);
           setIntroCharCount(0);
-          setIntroSwirling(false);
+          setIntroFading(false);
         }, 420);
       }, 1350);
     };
@@ -295,7 +295,7 @@ function TranslatorPage() {
             dir="auto"
             aria-live="off"
           >
-            <span className={introSwirling ? "speech-intro-text is-swirl" : "speech-intro-text"}>
+            <span className={introFading ? "speech-intro-text is-fading" : "speech-intro-text"}>
               {introGraphemes.slice(0, introCharCount).join("")}
             </span>
             {introMotionEnabled && <span className="speech-intro-caret" aria-hidden="true" />}
