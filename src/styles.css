@@ -160,6 +160,63 @@
   color: var(--color-accent-foreground);
 }
 
+@keyframes speech-intro-mouth-move {
+  0%,
+  58%,
+  100% {
+    transform: scaleY(0.65);
+  }
+
+  28%,
+  40% {
+    transform: scaleY(1.25);
+  }
+}
+
+@keyframes speech-intro-swirl-out {
+  from {
+    filter: blur(0);
+    opacity: 1;
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+
+  to {
+    filter: blur(1.5px);
+    opacity: 0;
+    transform: translateY(-2px) rotate(4deg) scale(0.92);
+  }
+}
+
+@keyframes speech-intro-caret-blink {
+  to {
+    opacity: 0;
+  }
+}
+
+.speech-intro-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: speech-intro-mouth-move 1.2s ease-in-out infinite;
+}
+
+.speech-intro-text {
+  display: inline-block;
+}
+
+.speech-intro-text.is-swirl {
+  animation: speech-intro-swirl-out 420ms ease-in both;
+}
+
+.speech-intro-caret {
+  display: inline-block;
+  width: 1px;
+  height: 1em;
+  margin-inline-start: 0.125rem;
+  background-color: currentColor;
+  vertical-align: -0.125em;
+  animation: speech-intro-caret-blink 1s steps(2, start) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -168,5 +225,13 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speech-intro-mouth,
+  .speech-intro-text.is-swirl,
+  .speech-intro-caret {
+    animation: none;
   }
 }

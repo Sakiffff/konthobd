@@ -42,6 +42,24 @@ type Phase = "idle" | "starting" | "recording" | "working";
 type CopyStatus = "idle" | "copied" | "failed";
 
 const EXAMPLE_BKASH_NUMBER = "01XXXXXXXXX";
+const DEFAULT_INTRO_PHRASE = "বাংলায় কিছু বলে দেখেন";
+const INTRO_PHRASES = [
+  DEFAULT_INTRO_PHRASE,
+  "চাটগাঁইয়া ভাষাত কিচ্ছু কইন",
+  "সিলেটি ভাষাত কিছু কইরা দেখেন",
+  "নোয়াখাইল্যা ভাষাত কিচ্ছু কইন",
+  "রংপুরী ভাষাত কিছু কন",
+  "বরিশাইল্লা ভাষাত কিছু কন",
+  "ময়মনসিংহের ভাষাত কিছু কন",
+] as const;
+
+function splitIntoGraphemes(text: string): string[] {
+  if (typeof Intl.Segmenter === "function") {
+    const segmenter = new Intl.Segmenter("bn", { granularity: "grapheme" });
+    return Array.from(segmenter.segment(text), ({ segment }) => segment);
+  }
+  return Array.from(text);
+}
 
 function TranslatorPage() {
   const translateSpoken = useServerFn(translateSpokenText);
@@ -56,6 +74,59 @@ function TranslatorPage() {
   const [error, setError] = useState("");
   const [supportOpen, setSupportOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
+  const [introIndex, setIntroIndex] = useState(0);
+  const [introCharCount, setIntroCharCount] = useState(
+    () => splitIntoGraphemes(DEFAULT_INTRO_PHRASE).length,
+  );
+  const [introMotionEnabled, setIntroMotionEnabled] = useState(false);
+  const [introSwirling, setIntroSwirling] = useState(false);
+  const introPhrase = INTRO_PHRASES[introIndex] ?? DEFAULT_INTRO_PHRASE;
+  const introGraphemes = splitIntoGraphemes(introPhrase);
+
+  useEffect(() => {
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotionPreference = () => setIntroMotionEnabled(!motionPreference.matches);
+    updateMotionPreference();
+    motionPreference.addEventListener("change", updateMotionPreference);
+    return () => motionPreference.removeEventListener("change", updateMotionPreference);
+  }, []);
+
+  useEffect(() => {
+    if (!introMotionEnabled) {
+      setIntroCharCount(introGraphemes.length);
+      setIntroSwirling(false);
+      return;
+    }
+
+    let timer: number | undefined;
+    let typedCount = 0;
+    setIntroCharCount(0);
+    setIntroSwirling(false);
+
+    const typeNextGrapheme = () => {
+      typedCount += 1;
+      setIntroCharCount(typedCount);
+
+      if (typedCount < introGraphemes.length) {
+        timer = window.setTimeout(typeNextGrapheme, 52);
+        return;
+      }
+
+      timer = window.setTimeout(() => {
+        setIntroSwirling(true);
+        timer = window.setTimeout(() => {
+          setIntroIndex((current) => (current + 1) % INTRO_PHRASES.length);
+          setIntroCharCount(0);
+          setIntroSwirling(false);
+        }, 420);
+      }, 1350);
+    };
+
+    timer = window.setTimeout(typeNextGrapheme, 120);
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [introGraphemes.length, introMotionEnabled, introPhrase]);
 
   useEffect(() => {
     return () => {
@@ -216,6 +287,21 @@ function TranslatorPage() {
   return (
     <main className="flex min-h-[100svh] flex-col items-center px-5 pt-8 pb-5 text-center">
       <div className="flex w-full flex-1 flex-col items-center justify-center gap-8">
+        <div className="flex flex-col items-center gap-2">
+          <SpeakingWomanIcon />
+          <p
+            className="min-h-6 max-w-full text-sm leading-6 text-foreground"
+            lang="bn"
+            dir="auto"
+            aria-live="off"
+          >
+            <span className={introSwirling ? "speech-intro-text is-swirl" : "speech-intro-text"}>
+              {introGraphemes.slice(0, introCharCount).join("")}
+            </span>
+            {introMotionEnabled && <span className="speech-intro-caret" aria-hidden="true" />}
+          </p>
+        </div>
+
         <Button
           type="button"
           disabled={phase === "starting" || phase === "working"}
@@ -349,6 +435,36 @@ function TranslatorPage() {
         </Dialog>
       </footer>
     </main>
+  );
+}
+
+function SpeakingWomanIcon() {
+  return (
+    <svg
+      viewBox="0 0 72 72"
+      className="size-[4.25rem] text-muted-foreground"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M16 66c3-8 10-12 20-12s17 4 20 12" />
+      <path d="M20 36c-3-12-2-22 4-29 4-4 8-6 13-6 10 0 18 7 19 17 .5 5-.5 11-2 16" />
+      <path d="M22 29c3-3 4-7 4-11 6 5 14 6 24 2" />
+      <path d="M22 32v8c0 11 5 19 14 19s14-8 14-19v-8" />
+      <path d="M21 37c-3-2-5 0-5 3 0 2 1 4 4 5" />
+      <path d="M51 37c3-2 5 0 5 3 0 2-1 4-4 5" />
+      <path d="M21 36c-1 8 0 18 3 25l3 4" />
+      <path d="M51 36c1 8 0 18-3 25l-3 4" />
+      <circle cx="30" cy="36" r="1" fill="currentColor" stroke="none" />
+      <circle cx="42" cy="36" r="1" fill="currentColor" stroke="none" />
+      <path d="M36 38v4l-2 1.5" />
+      <path className="speech-intro-mouth" d="M32 48c2.5 1.8 5.5 1.8 8 0" />
+      <path d="m25 58 11 7 11-7" />
+    </svg>
   );
 }
 
