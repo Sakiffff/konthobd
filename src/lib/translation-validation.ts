@@ -26,6 +26,14 @@ export const spokenTranslationRequestSchema = z.object({
   targetDialect: z.enum(DIALECT_IDS).optional(),
 });
 
+export const speechPlaybackRequestSchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, "No translated text is available to speak.")
+    .max(MAX_TRANSLATION_CHARACTERS, `Keep each translation under ${MAX_TRANSLATION_CHARACTERS} characters.`),
+});
+
 export const translationFeedbackSchema = z.object({
   wasHelpful: z.boolean(),
   note: z.string().trim().max(MAX_FEEDBACK_NOTE_CHARACTERS).optional(),
@@ -35,4 +43,5 @@ export const translationFeedbackSchema = z.object({
 
 export type TranslationRequest = z.infer<typeof translationRequestSchema>;
 export type SpokenTranslationRequest = z.infer<typeof spokenTranslationRequestSchema>;
+export type SpeechPlaybackRequest = z.infer<typeof speechPlaybackRequestSchema>;
 export type TranslationFeedback = z.infer<typeof translationFeedbackSchema>;

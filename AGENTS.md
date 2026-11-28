@@ -32,6 +32,7 @@ use the editor.
 ## Application architecture
 - Keep client-callable TanStack server functions in `src/lib/*.functions.ts` and AI credentials/provider calls in `*.server.ts` helpers so secrets never enter browser bundles.
 - Handle audio uploads through a bounded same-origin server route because multipart audio should not be serialized into server-function JSON.
+- Return generated speech through a bounded same-origin binary route so the browser can autoplay and replay audio without serializing media over RPC.
 - Persist provider access denials in a private service-role-only table and stop all later calls to that provider until access is restored.
 - Keep anonymous feedback on the validated, insert-only path; store dialect, direction, rating, and optional note only, never source phrases or translations, to protect conversation privacy.
 - Call Lovable AI through `@lovable.dev/ai-gateway` in server-only helpers, using generated model contracts and SDK-native error handling.

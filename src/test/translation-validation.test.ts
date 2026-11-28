@@ -5,6 +5,7 @@ import {
   MAX_TRANSLATION_CHARACTERS,
 } from "@/lib/translation-config";
 import {
+  speechPlaybackRequestSchema,
   spokenTranslationRequestSchema,
   translationFeedbackSchema,
   translationRequestSchema,
@@ -65,5 +66,15 @@ describe("translator input limits", () => {
       spokenTranslationRequestSchema.safeParse({ text: "একটি কথা", targetDialect: "unknown" })
         .success,
     ).toBe(false);
+  });
+
+  it("accepts speech playback text at the translation limit and rejects blank or oversized text", () => {
+    const request = { text: "a".repeat(MAX_TRANSLATION_CHARACTERS) };
+
+    expect(speechPlaybackRequestSchema.safeParse(request).success).toBe(true);
+    expect(
+      speechPlaybackRequestSchema.safeParse({ text: `${request.text}a` }).success,
+    ).toBe(false);
+    expect(speechPlaybackRequestSchema.safeParse({ text: "   " }).success).toBe(false);
   });
 });

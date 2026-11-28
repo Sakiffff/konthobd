@@ -92,6 +92,29 @@ export async function saveOpenAiProviderDenial(message: string): Promise<void> {
   if (error) throw new Error("AI availability could not be saved.");
 }
 
+export async function getGoogleProviderDenial(): Promise<string | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("ai_gateway_provider_blocks")
+    .select("message")
+    .eq("provider_id", "google")
+    .maybeSingle();
+
+  if (error) throw new Error("AI availability could not be checked.");
+  return data?.message ?? null;
+}
+
+export async function saveGoogleProviderDenial(message: string): Promise<void> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.from("ai_gateway_provider_blocks").upsert({
+    provider_id: "google",
+    message: message.slice(0, 500),
+    blocked_at: new Date().toISOString(),
+  });
+
+  if (error) throw new Error("AI availability could not be saved.");
+}
+
 export async function handleOpenAiGatewayFailure(error: unknown, fallback: string): Promise<string> {
   if (!(error instanceof GatewayError)) return fallback;
 
@@ -120,6 +143,38 @@ export async function handleOpenAiGatewayFailure(error: unknown, fallback: strin
   if (error.code === "rate_limited") return "Try again in a moment.";
   if (error.code === "permission_denied" || error.code === "payment_required") {
     return "Translation is unavailable right now.";
+  }
+  return fallback;
+}
+
+export async function handleGoogleGatewayFailure(error: unknown, fallback: string): Promise<string> {
+  if (!(error instanceof GatewayError)) return fallback;
+
+  console.error("Lovable AI speech request failed", {
+    code: error.code,
+    status: error.httpStatus,
+    requestId: error.ids?.requestId,
+    provider: error.remote?.provider,
+  });
+
+  if (error.httpStatus === 403) {
+    const failure = getGatewayFailure(error.httpStatus, {
+      message: error.message,
+      type: error.remote?.type ?? error.code,
+    });
+    if (failure.persistProviderDenial) {
+      try {
+        await saveGoogleProviderDenial(error.message);
+      } catch {
+        return "Audio playback is unavailable right now.";
+      }
+      return "Audio playback is unavailable right now.";
+    }
+  }
+
+  if (error.code === "rate_limited") return "Try again in a moment.";
+  if (error.code === "permission_denied" || error.code === "payment_required") {
+    return "Audio playback is unavailable right now.";
   }
   return fallback;
 }
