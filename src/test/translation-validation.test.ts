@@ -4,7 +4,11 @@ import {
   MAX_FEEDBACK_NOTE_CHARACTERS,
   MAX_TRANSLATION_CHARACTERS,
 } from "@/lib/translation-config";
-import { translationFeedbackSchema, translationRequestSchema } from "@/lib/translation-validation";
+import {
+  spokenTranslationRequestSchema,
+  translationFeedbackSchema,
+  translationRequestSchema,
+} from "@/lib/translation-validation";
 
 describe("translator input limits", () => {
   it("accepts a phrase at the 3,000-character limit and rejects one character more", () => {
@@ -48,6 +52,18 @@ describe("translator input limits", () => {
         dialect: "unknown",
         direction: "regional_to_standard",
       }).success,
+    ).toBe(false);
+  });
+
+  it("accepts voice input with or without a supported destination dialect", () => {
+    expect(spokenTranslationRequestSchema.safeParse({ text: "একটি কথা" }).success).toBe(true);
+    expect(
+      spokenTranslationRequestSchema.safeParse({ text: "একটি কথা", targetDialect: "sylheti" })
+        .success,
+    ).toBe(true);
+    expect(
+      spokenTranslationRequestSchema.safeParse({ text: "একটি কথা", targetDialect: "unknown" })
+        .success,
     ).toBe(false);
   });
 });

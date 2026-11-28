@@ -17,6 +17,15 @@ export const translationRequestSchema = z.object({
   direction: z.enum(TRANSLATION_DIRECTIONS),
 });
 
+export const spokenTranslationRequestSchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, "Speak a phrase to translate.")
+    .max(MAX_TRANSLATION_CHARACTERS, `Keep each translation under ${MAX_TRANSLATION_CHARACTERS} characters.`),
+  targetDialect: z.enum(DIALECT_IDS).optional(),
+});
+
 export const translationFeedbackSchema = z.object({
   wasHelpful: z.boolean(),
   note: z.string().trim().max(MAX_FEEDBACK_NOTE_CHARACTERS).optional(),
@@ -25,4 +34,5 @@ export const translationFeedbackSchema = z.object({
 });
 
 export type TranslationRequest = z.infer<typeof translationRequestSchema>;
+export type SpokenTranslationRequest = z.infer<typeof spokenTranslationRequestSchema>;
 export type TranslationFeedback = z.infer<typeof translationFeedbackSchema>;

@@ -1,8 +1,7 @@
-import { getGatewayFailureFromResponse, getOpenAiProviderDenial, saveOpenAiProviderDenial } from "./ai/gateway-access.server";
-import { createLovableAiGatewayRunIdFetch, getLovableAiGatewayResponseHeaders } from "./ai/run-id";
-import { MAX_AUDIO_BYTES } from "./translation-config";
+import { GatewayError, transcribeAudio as transcribeWithGateway } from "@lovable.dev/ai-gateway";
 
-const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/audio/transcriptions";
+import { getOpenAiProviderDenial, handleOpenAiGatewayFailure } from "./ai/gateway-access.server";
+import { MAX_AUDIO_BYTES } from "./translation-config";
 
 function jsonError(message: string, status: number): Response {
   return Response.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
@@ -15,30 +14,34 @@ export async function transcribeAudio(request: Request, audio: File): Promise<Re
 
   try {
     const blockedMessage = await getOpenAiProviderDenial();
-    if (blockedMessage) return jsonError(blockedMessage, 403);
+    if (blockedMessage) return jsonError("Voice translation is unavailable right now.", 403);
   } catch {
-    return jsonError("Voice transcription is temporarily unavailable. Please try again later.", 503);
+    return jsonError("Try again.", 503);
   }
 
-  const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) return jsonError("Voice transcription is not available right now.", 503);
-
-  const form = new FormData();
-  form.append("model", "openai/gpt-transcribe");
-  form.append("file", audio, "recording.wav");
-  form.append("response_format", "json");
-  form.append("stream", "true");
-
-  const runIdFetch = createLovableAiGatewayRunIdFetch(request.headers.get("X-Lovable-AIG-Run-ID") ?? undefined);
   try {
-    const response = await runIdFetch.fetch(GATEWAY_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "X-Lovable-AIG-SDK": "fetch",
+    const runId = request.headers.get("X-Lovable-AIG-Run-ID")?.trim();
+    const result = await transcribeWithGateway(
+      {
+        model: "openai/gpt-transcribe",
+        file: audio,
+        language: "bn",
+        response_format: "json",
       },
-      body: form,
-      signal: request.signal,
+      runId ? { runId } : undefined,
+    );
+    const text = typeof result === "string" ? result : result.text;
+    return Response.json(
+      { text: text.trim() },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    if (request.signal.aborted) return new Response(null, { status: 499 });
+    const message = await handleOpenAiGatewayFailure(error, "Try again.");
+    const status = error instanceof GatewayError ? error.httpStatus ?? 502 : 502;
+    return jsonError(message, status);
+  }
+}
     });
 
     if (!response.ok) {

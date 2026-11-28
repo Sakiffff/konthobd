@@ -1,3 +1,5 @@
+import { GatewayError } from "@lovable.dev/ai-gateway";
+
 type GatewayPayload = {
   message?: unknown;
   error?: { message?: unknown; type?: unknown } | unknown;
@@ -88,4 +90,36 @@ export async function saveOpenAiProviderDenial(message: string): Promise<void> {
   });
 
   if (error) throw new Error("AI availability could not be saved.");
+}
+
+export async function handleOpenAiGatewayFailure(error: unknown, fallback: string): Promise<string> {
+  if (!(error instanceof GatewayError)) return fallback;
+
+  console.error("Lovable AI request failed", {
+    code: error.code,
+    status: error.httpStatus,
+    requestId: error.ids?.requestId,
+    provider: error.remote?.provider,
+  });
+
+  if (error.httpStatus === 403) {
+    const failure = getGatewayFailure(error.httpStatus, {
+      message: error.message,
+      type: error.remote?.type ?? error.code,
+    });
+    if (failure.persistProviderDenial) {
+      try {
+        await saveOpenAiProviderDenial(error.message);
+      } catch {
+        return "Translation is unavailable right now.";
+      }
+      return "Translation is unavailable right now.";
+    }
+  }
+
+  if (error.code === "rate_limited") return "Try again in a moment.";
+  if (error.code === "permission_denied" || error.code === "payment_required") {
+    return "Translation is unavailable right now.";
+  }
+  return fallback;
 }
