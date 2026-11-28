@@ -1,9 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { LoaderCircle, Mic, Square, Volume2 } from "lucide-react";
+import { Check, Coffee, Copy, LoaderCircle, Mic, Square, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { recordWav } from "@/lib/audio-recording";
 import type { DialectId } from "@/lib/translation-config";
 import { DIALECTS } from "@/lib/translation-config";
@@ -31,6 +39,9 @@ export const Route = createFileRoute("/")({
 
 type Recording = Awaited<ReturnType<typeof recordWav>>;
 type Phase = "idle" | "starting" | "recording" | "working";
+type CopyStatus = "idle" | "copied" | "failed";
+
+const EXAMPLE_BKASH_NUMBER = "01XXXXXXXXX";
 
 function TranslatorPage() {
   const translateSpoken = useServerFn(translateSpokenText);
@@ -43,6 +54,8 @@ function TranslatorPage() {
   const [translation, setTranslation] = useState("");
   const [audioState, setAudioState] = useState<"idle" | "loading" | "ready" | "failed">("idle");
   const [error, setError] = useState("");
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
 
   useEffect(() => {
     return () => {
@@ -190,79 +203,151 @@ function TranslatorPage() {
     void audioPlayer.play().catch(() => setError("Tap the speaker to play the audio."));
   }
 
-  return (
-    <main className="flex min-h-[100svh] flex-col items-center justify-center gap-8 px-5 py-8 text-center">
-      <Button
-        type="button"
-        disabled={phase === "starting" || phase === "working"}
-        onClick={handleSpeakButton}
-        aria-label={phase === "recording" ? "Stop recording" : "Tap to speak"}
-        className="flex size-44 shrink-0 flex-col items-center justify-center gap-3 rounded-full shadow-none"
-      >
-        {phase === "starting" || phase === "working" ? (
-          <LoaderCircle aria-hidden="true" className="size-7 animate-spin" />
-        ) : phase === "recording" ? (
-          <Square aria-hidden="true" className="size-6 fill-current" />
-        ) : (
-          <Mic aria-hidden="true" className="size-7" />
-        )}
-        <span className="text-sm font-medium">
-          {phase === "recording" ? "stop" : phase === "idle" ? "tap to speak" : <span className="sr-only">Please wait</span>}
-        </span>
-      </Button>
+  async function copySupportNumber() {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(EXAMPLE_BKASH_NUMBER);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("failed");
+    }
+  }
 
-      {standardBangla && (
-        <section className="flex w-full max-w-md flex-col items-center gap-5" aria-live="polite">
-          <p className="text-base leading-7 text-foreground">
-            this was bangla, select rural language u want it to translate to
+  return (
+    <main className="flex min-h-[100svh] flex-col items-center px-5 pt-8 pb-5 text-center">
+      <div className="flex w-full flex-1 flex-col items-center justify-center gap-8">
+        <Button
+          type="button"
+          disabled={phase === "starting" || phase === "working"}
+          onClick={handleSpeakButton}
+          aria-label={phase === "recording" ? "Stop recording" : "Tap to speak"}
+          className="flex size-44 shrink-0 flex-col items-center justify-center gap-3 rounded-full shadow-none"
+        >
+          {phase === "starting" || phase === "working" ? (
+            <LoaderCircle aria-hidden="true" className="size-7 animate-spin" />
+          ) : phase === "recording" ? (
+            <Square aria-hidden="true" className="size-6 fill-current" />
+          ) : (
+            <Mic aria-hidden="true" className="size-7" />
+          )}
+          <span className="text-sm font-medium">
+            {phase === "recording" ? "stop" : phase === "idle" ? "tap to speak" : <span className="sr-only">Please wait</span>}
+          </span>
+        </Button>
+
+        {standardBangla && (
+          <section className="flex w-full max-w-md flex-col items-center gap-5" aria-live="polite">
+            <p className="text-base leading-7 text-foreground">
+              this was bangla, select rural language u want it to translate to
+            </p>
+            <div className="grid w-full grid-cols-2 gap-2">
+              {DIALECTS.map((dialect) => (
+                <Button
+                  key={dialect.id}
+                  type="button"
+                  variant="outline"
+                  disabled={phase !== "idle"}
+                  onClick={() => void translateToDialect(dialect.id)}
+                  className="h-12 text-base"
+                  lang="bn"
+                >
+                  {dialect.bangla}
+                </Button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {translation && (
+          <div className="flex w-full max-w-3xl items-start justify-center gap-2">
+            <p className="min-w-0 flex-1 whitespace-pre-wrap text-center text-2xl font-medium leading-relaxed sm:text-3xl" lang="bn" dir="auto" aria-live="polite">
+              {translation}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={audioState !== "ready"}
+              onClick={replayTranslation}
+              aria-label={audioState === "ready" ? "Replay translation audio" : "Preparing translation audio"}
+              title={audioState === "ready" ? "Replay audio" : "Preparing audio"}
+              className="mt-1 shrink-0"
+            >
+              {audioState === "loading" ? (
+                <LoaderCircle aria-hidden="true" className="animate-spin" />
+              ) : (
+                <Volume2 aria-hidden="true" />
+              )}
+            </Button>
+          </div>
+        )}
+
+        {error && (
+          <p className="max-w-md text-sm text-destructive" role="alert" aria-live="assertive">
+            {error}
           </p>
-          <div className="grid w-full grid-cols-2 gap-2">
-            {DIALECTS.map((dialect) => (
+        )}
+      </div>
+
+      <footer className="mt-4 flex w-full justify-center">
+        <Dialog
+          open={supportOpen}
+          onOpenChange={(open) => {
+            setSupportOpen(open);
+            if (!open) setCopyStatus("idle");
+          }}
+        >
+          <DialogTrigger asChild>
+            <Button type="button" variant="link" size="sm" className="text-muted-foreground">
+              ☕ Support this project
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-sm gap-5 overflow-y-auto rounded-lg p-5 sm:p-6">
+            <DialogHeader className="items-center gap-2 text-center sm:text-center">
+              <DialogTitle className="flex items-center justify-center gap-2">
+                <Coffee aria-hidden="true" className="size-5" />
+                Buy me a coffee
+              </DialogTitle>
+              <DialogDescription className="max-w-xs leading-6">
+                Thanks for supporting this free passion project. Your support helps us keep improving it.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-3 rounded-lg border border-border bg-muted/50 p-4 text-left">
+              <p className="text-sm text-muted-foreground">Example bKash Personal number</p>
+              <p className="break-all text-center font-mono text-xl font-semibold text-foreground" aria-label="Example number 01 Xs">
+                {EXAMPLE_BKASH_NUMBER}
+              </p>
               <Button
-                key={dialect.id}
                 type="button"
                 variant="outline"
-                disabled={phase !== "idle"}
-                onClick={() => void translateToDialect(dialect.id)}
-                className="h-12 text-base"
-                lang="bn"
+                onClick={() => void copySupportNumber()}
+                className="w-full border-accent-foreground/40 text-accent-foreground hover:bg-accent"
+                aria-live="polite"
               >
-                {dialect.bangla}
+                {copyStatus === "copied" ? (
+                  <>
+                    <Check aria-hidden="true" /> Copied
+                  </>
+                ) : copyStatus === "failed" ? (
+                  <>
+                    <Copy aria-hidden="true" /> Copy unavailable
+                  </>
+                ) : (
+                  <>
+                    <Copy aria-hidden="true" /> Copy number
+                  </>
+                )}
               </Button>
-            ))}
-          </div>
-        </section>
-      )}
+            </div>
 
-      {translation && (
-        <div className="flex w-full max-w-3xl items-start justify-center gap-2">
-          <p className="min-w-0 flex-1 whitespace-pre-wrap text-center text-2xl font-medium leading-relaxed sm:text-3xl" lang="bn" dir="auto" aria-live="polite">
-            {translation}
-          </p>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            disabled={audioState !== "ready"}
-            onClick={replayTranslation}
-            aria-label={audioState === "ready" ? "Replay translation audio" : "Preparing translation audio"}
-            title={audioState === "ready" ? "Replay audio" : "Preparing audio"}
-            className="mt-1 shrink-0"
-          >
-            {audioState === "loading" ? (
-              <LoaderCircle aria-hidden="true" className="animate-spin" />
-            ) : (
-              <Volume2 aria-hidden="true" />
-            )}
-          </Button>
-        </div>
-      )}
-
-      {error && (
-        <p className="max-w-md text-sm text-destructive" role="alert" aria-live="assertive">
-          {error}
-        </p>
-      )}
+            <div className="space-y-1 text-center">
+              <p className="text-sm font-medium text-foreground">Send Money → That’s it. Thank you ♥</p>
+              <p className="text-xs text-muted-foreground">This is a placeholder number, not a payment destination.</p>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </footer>
     </main>
   );
 }
