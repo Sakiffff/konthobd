@@ -21,6 +21,9 @@ export async function synthesizeTranslationAudio(
   if (input.targetDialect && !dialect) {
     return jsonError("Choose a supported regional language.", 400);
   }
+  const spokenText = dialect
+    ? `In the ${dialect.english} dialect spoken in Bangladesh, say only these translated words exactly, without changing them into Standard Bangla or adding anything: “${input.text}”`
+    : input.text;
 
   try {
     const blockedMessage = await getGoogleProviderDenial();
@@ -34,16 +37,7 @@ export async function synthesizeTranslationAudio(
     const audio = await generateSpeech(
       {
         model: "google/gemini-3.1-flash-tts-preview",
-        contents: [{ role: "user", parts: [{ text: input.text }] }],
-        systemInstruction: {
-          parts: [
-            {
-              text: dialect
-                ? `Speak the provided text naturally in the ${dialect.english} dialect as spoken in Bangladesh. Keep the wording exactly as provided; do not translate it into Standard Bangla, paraphrase, or add words.`
-                : "Speak the provided text naturally in Standard Bangla as spoken in Bangladesh. Keep the wording exactly as provided; do not translate, paraphrase, or add words.",
-            },
-          ],
-        },
+        contents: [{ role: "user", parts: [{ text: spokenText }] }],
         generationConfig: {
           responseModalities: ["AUDIO"],
           speechConfig: {
