@@ -1,4 +1,4 @@
-import { GatewayError, transcribeAudio as transcribeWithGateway } from "@lovable.dev/ai-gateway";
+import { transcribeAudio as transcribeWithGateway } from "@lovable.dev/ai-gateway";
 
 import { getOpenAiProviderDenial, handleOpenAiGatewayFailure } from "./ai/gateway-access.server";
 import { MAX_AUDIO_BYTES } from "./translation-config";
@@ -28,44 +28,14 @@ export async function transcribeAudio(request: Request, audio: File): Promise<Re
         language: "bn",
         response_format: "json",
       },
-      runId ? { runId } : undefined,
+      { signal: request.signal, ...(runId ? { runId } : {}) },
     );
-    const text = typeof result === "string" ? result : result.text;
-    return Response.json(
-      { text: text.trim() },
-      { headers: { "Cache-Control": "no-store" } },
-    );
+    const text = (typeof result === "string" ? result : result.text).trim();
+    if (!text) return jsonError("No speech was detected.", 422);
+    return Response.json({ text }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (request.signal.aborted) return new Response(null, { status: 499 });
     const message = await handleOpenAiGatewayFailure(error, "Try again.");
-    const status = error instanceof GatewayError ? error.httpStatus ?? 502 : 502;
-    return jsonError(message, status);
-  }
-}
-    });
-
-    if (!response.ok) {
-      const failure = await getGatewayFailureFromResponse(response);
-      if (failure.persistProviderDenial) {
-        try {
-          await saveOpenAiProviderDenial(failure.message);
-        } catch {
-          return jsonError("Voice transcription is unavailable right now. Please try again later.", 503);
-        }
-      }
-    }
-
-    const headers = getLovableAiGatewayResponseHeaders(response.headers, {
-      "Content-Type": response.headers.get("Content-Type") ?? "application/json",
-      "Cache-Control": response.headers.get("Cache-Control") ?? "no-cache, no-transform",
-    });
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    });
-  } catch {
-    if (request.signal.aborted) return new Response(null, { status: 499 });
-    return jsonError("Voice transcription could not finish. Please try again.", 502);
+    return jsonError(message, 502);
   }
 }
