@@ -315,7 +315,7 @@ function TranslatorPage() {
 
             <div className="space-y-3 rounded-lg border border-border bg-muted/50 p-4 text-left">
               <p className="text-sm text-muted-foreground">Example bKash Personal number</p>
-              <p className="break-all text-center font-mono text-xl font-semibold text-foreground" aria-label="Example number 01 Xs">
+              <p className="break-all text-center font-mono text-xl font-semibold text-foreground">
                 {EXAMPLE_BKASH_NUMBER}
               </p>
               <Button
