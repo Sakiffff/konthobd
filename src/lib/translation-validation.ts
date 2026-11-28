@@ -32,6 +32,7 @@ export const speechPlaybackRequestSchema = z.object({
     .trim()
     .min(1, "No translated text is available to speak.")
     .max(MAX_TRANSLATION_CHARACTERS, `Keep each translation under ${MAX_TRANSLATION_CHARACTERS} characters.`),
+  targetDialect: z.enum(DIALECT_IDS).optional(),
 });
 
 export const translationFeedbackSchema = z.object({

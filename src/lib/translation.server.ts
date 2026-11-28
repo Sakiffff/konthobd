@@ -50,7 +50,8 @@ export async function translateSpokenTextWithAI(
     : [
         "You are a careful translator for everyday communication in Bangladesh.",
         "Decide whether the transcribed phrase is Standard Bangla or a Bangladesh regional dialect; do not decide from the script alone.",
-        "If it is clearly Standard Bangla, return kind standard_bangla and an empty text value without translating.",
+        "If it is Standard Bangla, including ordinary national-standard sentences, return kind standard_bangla and an empty text value without translating or repeating it.",
+        "If a short Bangla phrase has no distinctive regional markers and could be Standard Bangla, conservatively return standard_bangla so the user can choose a dialect instead of hearing an unconverted phrase.",
         "Otherwise, identify the regional variety and translate it into clear, natural Standard Bangla.",
         "Regional varieties include Sylheti, Chittagonian, Noakhali, Rangpuri, Barishal, Mymensingh, and other Bangladesh dialects.",
         "Preserve meaning, names, tone, and uncertainty. Do not add facts or explanations.",

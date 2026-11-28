@@ -108,7 +108,7 @@ function TranslatorPage() {
       const result = await translateSpoken({ data: { text: spokenText, targetDialect: dialect } });
       if (result.kind === "translated") {
         setStandardBangla(false);
-        await completeTranslation(result.text);
+        await completeTranslation(result.text, dialect);
       } else if (result.kind === "error") {
         setError(result.message);
       } else {
@@ -138,7 +138,7 @@ function TranslatorPage() {
     setAudioState("idle");
   }
 
-  async function completeTranslation(text: string) {
+  async function completeTranslation(text: string, targetDialect?: DialectId) {
     setTranslation(text);
     setError("");
     clearAudio();
@@ -147,7 +147,7 @@ function TranslatorPage() {
       const response = await fetch("/api/speak", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify(targetDialect ? { text, targetDialect } : { text }),
       });
       if (!response.ok) {
         let message = "Audio could not be prepared. Try again.";

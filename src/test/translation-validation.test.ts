@@ -77,4 +77,14 @@ describe("translator input limits", () => {
     ).toBe(false);
     expect(speechPlaybackRequestSchema.safeParse({ text: "   " }).success).toBe(false);
   });
+
+  it("accepts a supported dialect as the speech destination and rejects unknown destinations", () => {
+    expect(
+      speechPlaybackRequestSchema.safeParse({ text: "ئۇيغۇر؟", targetDialect: "sylheti" }).success,
+    ).toBe(true);
+    expect(
+      speechPlaybackRequestSchema.safeParse({ text: "একটি কথা", targetDialect: "unknown" })
+        .success,
+    ).toBe(false);
+  });
 });
