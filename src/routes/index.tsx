@@ -441,29 +441,21 @@ function TranslatorPage() {
 function SpeakingWomanIcon() {
   return (
     <svg
-      viewBox="0 0 72 72"
-      className="size-[4.25rem] text-muted-foreground"
+      viewBox="0 0 88 72"
+      className="h-16 w-[4.5rem] text-muted-foreground"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.7"
+      strokeWidth="2.4"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
     >
-      <path d="M16 66c3-8 10-12 20-12s17 4 20 12" />
-      <path d="M20 36c-3-12-2-22 4-29 4-4 8-6 13-6 10 0 18 7 19 17 .5 5-.5 11-2 16" />
-      <path d="M22 29c3-3 4-7 4-11 6 5 14 6 24 2" />
-      <path d="M22 32v8c0 11 5 19 14 19s14-8 14-19v-8" />
-      <path d="M21 37c-3-2-5 0-5 3 0 2 1 4 4 5" />
-      <path d="M51 37c3-2 5 0 5 3 0 2-1 4-4 5" />
-      <path d="M21 36c-1 8 0 18 3 25l3 4" />
-      <path d="M51 36c1 8 0 18-3 25l-3 4" />
-      <circle cx="30" cy="36" r="1" fill="currentColor" stroke="none" />
-      <circle cx="42" cy="36" r="1" fill="currentColor" stroke="none" />
-      <path d="M36 38v4l-2 1.5" />
-      <path className="speech-intro-mouth" d="M32 48c2.5 1.8 5.5 1.8 8 0" />
-      <path d="m25 58 11 7 11-7" />
+      <path d="M39 9c-14 0-24 10-24 24 0 8 3 15 9 20 2 2 3 5 2 8l-1 4h20l1-10c0-3 2-5 5-5h4c3 0 5-2 5-5v-2l4-3-4-4 2-3-5-8v-7C57 14 50 9 39 9Z" />
+      <path d="M21 33c3-2 5 1 5 4 0 2-1 4-3 5" />
+      <path className="speech-echo speech-echo--inner" d="M66 28c4 4 4 11 0 15" />
+      <path className="speech-echo speech-echo--middle" d="M72 22c7 8 7 20 0 28" />
+      <path className="speech-echo speech-echo--outer" d="M78 16c10 11 10 29 0 40" />
     </svg>
   );
 }
