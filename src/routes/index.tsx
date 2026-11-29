@@ -445,17 +445,18 @@ function SpeakingWomanIcon() {
       className="h-16 w-[4.5rem] text-muted-foreground"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.4"
+      strokeWidth="12"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
     >
-      <path d="M39 9c-14 0-24 10-24 24 0 8 3 15 9 20 2 2 3 5 2 8l-1 4h20l1-10c0-3 2-5 5-5h4c3 0 5-2 5-5v-2l4-3-4-4 2-3-5-8v-7C57 14 50 9 39 9Z" />
-      <path d="M21 33c3-2 5 1 5 4 0 2-1 4-3 5" />
-      <path className="speech-echo speech-echo--inner" d="M66 28c4 4 4 11 0 15" />
-      <path className="speech-echo speech-echo--middle" d="M72 22c7 8 7 20 0 28" />
-      <path className="speech-echo speech-echo--outer" d="M78 16c10 11 10 29 0 40" />
+      <g transform="translate(-17.9 -26) scale(.155)">
+        <path d="M447 338c2 14 18 34 31 51 6 8 5 14-2 19l-20 8 6 13c2 4-1 7-6 10l-18 10 18 12c4 3 4 6 0 10l-14 12-2 27c-1 20-6 27-23 25l-37-4c-16-1-24 5-26 23l-8 62-137-21 25-74c7-26 4-48-14-69-32-37-47-79-38-127 7-38 37-79 79-103 31-18 70-24 103-14 37 11 64 40 75 80 6 21 9 42 7 60Z" />
+        <path className="speech-echo speech-echo--inner" d="M510 423c20 17 20 54 0 73" />
+        <path className="speech-echo speech-echo--middle" d="M543 395c33 34 33 72 0 100" />
+        <path className="speech-echo speech-echo--outer" d="M579 364c53 54 53 130 0 193" />
+      </g>
     </svg>
   );
 }
