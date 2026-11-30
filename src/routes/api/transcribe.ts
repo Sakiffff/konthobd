@@ -1,9 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { readBoundedBody, RequestBodyTooLargeError } from "@/lib/bounded-request-body";
 import { MAX_AUDIO_REQUEST_BYTES } from "@/lib/translation-config";
 import { transcribeAudio } from "@/lib/transcription.server";
-
-class AudioRequestTooLargeError extends Error {}
 
 export const Route = createFileRoute("/api/transcribe")({
   server: {
@@ -21,9 +20,9 @@ export const Route = createFileRoute("/api/transcribe")({
 
         let body: ArrayBuffer;
         try {
-          body = await readBoundedBody(request);
+          body = await readBoundedBody(request.body, MAX_AUDIO_REQUEST_BYTES);
         } catch (error) {
-          if (error instanceof AudioRequestTooLargeError) {
+          if (error instanceof RequestBodyTooLargeError) {
             return jsonError("Choose a shorter recording and try again.", 413);
           }
           return jsonError("The recording could not be read. Please try again.", 400);
@@ -45,37 +44,6 @@ export const Route = createFileRoute("/api/transcribe")({
     },
   },
 });
-
-async function readBoundedBody(request: Request): Promise<ArrayBuffer> {
-  const reader = request.body?.getReader();
-  if (!reader) throw new Error("The request has no body.");
-
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MAX_AUDIO_REQUEST_BYTES) {
-        void reader.cancel();
-        throw new AudioRequestTooLargeError();
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-
-  const buffer = new ArrayBuffer(total);
-  const bytes = new Uint8Array(buffer);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return buffer;
-}
 
 function jsonError(message: string, status: number): Response {
   return Response.json({ message }, { status, headers: { "Cache-Control": "no-store" } });

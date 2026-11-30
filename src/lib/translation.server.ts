@@ -1,7 +1,10 @@
 import { generateResponse } from "@lovable.dev/ai-gateway";
 
 import { DIALECTS } from "./translation-config";
-import type { SpokenTranslationRequest } from "./translation-validation";
+import {
+  spokenTranslationResultSchema,
+  type SpokenTranslationRequest,
+} from "./translation-validation";
 import {
   handleOpenAiGatewayFailure,
   getOpenAiProviderDenial,
@@ -85,25 +88,16 @@ export async function translateSpokenTextWithAI(
       .trim();
     if (!outputText) return { kind: "error", message: "Try again." };
 
-    const parsed: unknown = JSON.parse(outputText);
-    if (
-      parsed === null ||
-      typeof parsed !== "object" ||
-      !("kind" in parsed) ||
-      !("text" in parsed) ||
-      (parsed.kind !== "standard_bangla" && parsed.kind !== "translated") ||
-      typeof parsed.text !== "string"
-    ) {
+    const parsed = spokenTranslationResultSchema.safeParse(JSON.parse(outputText));
+    if (!parsed.success) {
       return { kind: "error", message: "Try again." };
     }
 
-    if (parsed.kind === "standard_bangla") {
+    if (parsed.data.kind === "standard_bangla") {
       return dialect ? { kind: "error", message: "Try again." } : { kind: "standard_bangla" };
     }
 
-    const translatedText = parsed.text.trim();
-    if (!translatedText) return { kind: "error", message: "Try again." };
-    return { kind: "translated", text: translatedText };
+    return { kind: "translated", text: parsed.data.text };
   } catch (error) {
     const message = await handleOpenAiGatewayFailure(error, "Try again.");
     return { kind: "error", message };

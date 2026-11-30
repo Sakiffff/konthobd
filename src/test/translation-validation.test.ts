@@ -6,22 +6,18 @@ import {
 } from "@/lib/translation-config";
 import {
   speechPlaybackRequestSchema,
+  spokenTranslationResultSchema,
   spokenTranslationRequestSchema,
   translationFeedbackSchema,
-  translationRequestSchema,
 } from "@/lib/translation-validation";
 
 describe("translator input limits", () => {
-  it("accepts a phrase at the 3,000-character limit and rejects one character more", () => {
-    const request = {
-      text: "a".repeat(MAX_TRANSLATION_CHARACTERS),
-      dialect: "sylheti",
-      direction: "regional_to_standard",
-    };
+  it("accepts voice input at the 3,000-character limit and rejects one character more", () => {
+    const request = { text: "a".repeat(MAX_TRANSLATION_CHARACTERS) };
 
-    expect(translationRequestSchema.safeParse(request).success).toBe(true);
+    expect(spokenTranslationRequestSchema.safeParse(request).success).toBe(true);
     expect(
-      translationRequestSchema.safeParse({ ...request, text: `${request.text}a` }).success,
+      spokenTranslationRequestSchema.safeParse({ ...request, text: `${request.text}a` }).success,
     ).toBe(false);
   });
 
@@ -41,18 +37,10 @@ describe("translator input limits", () => {
 
   it("rejects blank phrases and unsupported dialects", () => {
     expect(
-      translationRequestSchema.safeParse({
-        text: "   ",
-        dialect: "sylheti",
-        direction: "regional_to_standard",
-      }).success,
+      spokenTranslationRequestSchema.safeParse({ text: "   " }).success,
     ).toBe(false);
     expect(
-      translationRequestSchema.safeParse({
-        text: "A phrase",
-        dialect: "unknown",
-        direction: "regional_to_standard",
-      }).success,
+      spokenTranslationRequestSchema.safeParse({ text: "A phrase", targetDialect: "unknown" }).success,
     ).toBe(false);
   });
 
@@ -86,5 +74,19 @@ describe("translator input limits", () => {
       speechPlaybackRequestSchema.safeParse({ text: "একটি কথা", targetDialect: "unknown" })
         .success,
     ).toBe(false);
+  });
+
+  it("rejects provider translations that cannot be spoken within the phrase limit", () => {
+    expect(
+      spokenTranslationResultSchema.safeParse({ kind: "translated", text: "x".repeat(MAX_TRANSLATION_CHARACTERS) })
+        .success,
+    ).toBe(true);
+    expect(
+      spokenTranslationResultSchema.safeParse({
+        kind: "translated",
+        text: "x".repeat(MAX_TRANSLATION_CHARACTERS + 1),
+      }).success,
+    ).toBe(false);
+    expect(spokenTranslationResultSchema.safeParse({ kind: "translated", text: "   " }).success).toBe(false);
   });
 });

@@ -58,17 +58,6 @@ export function getGatewayFailure(status: number, payload: unknown): GatewayFail
   };
 }
 
-export async function getGatewayFailureFromResponse(response: Response): Promise<GatewayFailure> {
-  let payload: unknown;
-  try {
-    const raw = await response.clone().text();
-    payload = raw ? JSON.parse(raw) : undefined;
-  } catch {
-    payload = undefined;
-  }
-  return getGatewayFailure(response.status, payload);
-}
-
 export async function getOpenAiProviderDenial(): Promise<string | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin

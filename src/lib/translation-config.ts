@@ -20,8 +20,6 @@ export const DIALECTS: ReadonlyArray<{ id: DialectId; english: string; bangla: s
 
 export const TRANSLATION_DIRECTIONS = ["regional_to_standard", "standard_to_regional"] as const;
 
-export type TranslationDirection = (typeof TRANSLATION_DIRECTIONS)[number];
-
 export const MAX_TRANSLATION_CHARACTERS = 3000;
 export const MAX_FEEDBACK_NOTE_CHARACTERS = 1000;
 export const MAX_AUDIO_BYTES = 20 * 1024 * 1024;

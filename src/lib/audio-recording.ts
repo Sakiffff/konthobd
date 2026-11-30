@@ -1,7 +1,22 @@
-function encodeWav(chunks: readonly Float32Array[], sampleRate: number): Blob {
-  const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-  const bytes = new ArrayBuffer(44 + length * 2);
-  const view = new DataView(bytes);
+export function floatToPcm16le(samples: Float32Array): Uint8Array {
+  const bytes = new Uint8Array(samples.length * 2);
+  const view = new DataView(bytes.buffer);
+
+  for (let index = 0; index < samples.length; index += 1) {
+    const value = samples[index] ?? 0;
+    const sample = Math.max(-1, Math.min(1, value));
+    view.setInt16(index * 2, sample * (sample < 0 ? 32768 : 32767), true);
+  }
+  return bytes;
+}
+
+export function encodeWav(chunks: readonly Uint8Array[], sampleRate: number): Blob {
+  const dataLength = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0);
+  if (dataLength % 2 !== 0) throw new Error("PCM data must contain complete samples.");
+
+  const buffer = new ArrayBuffer(44 + dataLength);
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
   const tag = (offset: number, value: string) => {
     for (let index = 0; index < value.length; index += 1) {
       view.setUint8(offset + index, value.charCodeAt(index));
@@ -9,7 +24,7 @@ function encodeWav(chunks: readonly Float32Array[], sampleRate: number): Blob {
   };
 
   tag(0, "RIFF");
-  view.setUint32(4, 36 + length * 2, true);
+  view.setUint32(4, 36 + dataLength, true);
   tag(8, "WAVE");
   tag(12, "fmt ");
   view.setUint32(16, 16, true);
@@ -20,17 +35,14 @@ function encodeWav(chunks: readonly Float32Array[], sampleRate: number): Blob {
   view.setUint16(32, 2, true);
   view.setUint16(34, 16, true);
   tag(36, "data");
-  view.setUint32(40, length * 2, true);
+  view.setUint32(40, dataLength, true);
 
   let offset = 44;
   for (const chunk of chunks) {
-    for (const value of chunk) {
-      const sample = Math.max(-1, Math.min(1, value));
-      view.setInt16(offset, sample * (sample < 0 ? 32768 : 32767), true);
-      offset += 2;
-    }
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
   }
-  return new Blob([bytes], { type: "audio/wav" });
+  return new Blob([buffer], { type: "audio/wav" });
 }
 
 export async function recordWav(): Promise<{ stop: () => Promise<File> }> {
@@ -46,8 +58,9 @@ export async function recordWav(): Promise<{ stop: () => Promise<File> }> {
     const audioContext = context;
     const source = audioContext.createMediaStreamSource(stream);
     const node = audioContext.createScriptProcessor(4096, 1, 1);
-    const chunks: Float32Array[] = [];
-    node.onaudioprocess = (event) => chunks.push(new Float32Array(event.inputBuffer.getChannelData(0)));
+    const chunks: Uint8Array[] = [];
+    node.onaudioprocess = (event) =>
+      chunks.push(floatToPcm16le(event.inputBuffer.getChannelData(0)));
     source.connect(node);
     node.connect(audioContext.destination);
 
