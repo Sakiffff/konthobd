@@ -1,0 +1,82 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  translateSpokenText: vi.fn(),
+  recordWav: vi.fn(),
+}));
+
+vi.mock("@tanstack/react-start", () => ({
+  useServerFn: () => mocks.translateSpokenText,
+}));
+vi.mock("@/lib/audio-recording", () => ({
+  recordWav: mocks.recordWav,
+}));
+vi.mock("@/lib/translation.functions", () => ({
+  translateSpokenText: {},
+}));
+
+import { Route } from "@/routes/index";
+
+const TranslatorPage = Route.options.component;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  mocks.translateSpokenText.mockReset();
+  mocks.recordWav.mockReset();
+});
+
+describe("voice-first translation flow", () => {
+  it("waits for a dialect choice before generating audio for Standard Bangla", async () => {
+    if (!TranslatorPage) throw new Error("The translator page is missing.");
+
+    mocks.recordWav.mockResolvedValue({
+      stop: async () => new File(["wav"], "recording.wav", { type: "audio/wav" }),
+    });
+    mocks.translateSpokenText
+      .mockResolvedValueOnce({ kind: "standard_bangla" })
+      .mockResolvedValueOnce({ kind: "translated", text: "আঁই সিলেটি ভাষায় কইরাম" });
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+      if (String(input) === "/api/transcribe") {
+        return {
+          ok: true,
+          text: async () => JSON.stringify({ text: "আমি সিলেট যাব" }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        blob: async () => new Blob(["audio"], { type: "audio/mpeg" }),
+      } as Response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal(
+      "Audio",
+      class {
+        preload = "auto";
+        currentTime = 0;
+        play = vi.fn().mockResolvedValue(undefined);
+        pause = vi.fn();
+        constructor(_source: string) {}
+      },
+    );
+
+    render(<TranslatorPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stop recording" }));
+
+    expect(await screen.findByText("this was bangla, select rural language u want it to translate to")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([input]) => String(input) === "/api/speak")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "সিলেটি" }));
+    expect(await screen.findByText("আঁই সিলেটি ভাষায় কইরাম")).toBeInTheDocument();
+    await waitFor(() => expect(fetchMock.mock.calls.some(([input]) => String(input) === "/api/speak")).toBe(true));
+
+    const speakCall = fetchMock.mock.calls.find(([input]) => String(input) === "/api/speak");
+    if (!speakCall) throw new Error("No speech request was made for the selected dialect.");
+    const body = speakCall[1]?.body;
+    if (typeof body !== "string") throw new Error("The speech request has no JSON body.");
+    expect(JSON.parse(body)).toEqual({ text: "আঁই সিলেটি ভাষায় কইরাম", targetDialect: "sylheti" });
+  });
+});
