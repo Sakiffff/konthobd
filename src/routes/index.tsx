@@ -66,6 +66,9 @@ function TranslatorPage() {
   const recorderRef = useRef<Recording | null>(null);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const mountedRef = useRef(false);
+  const operationRef = useRef(0);
+  const requestControllerRef = useRef<AbortController | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [standardBangla, setStandardBangla] = useState(false);
   const [spokenText, setSpokenText] = useState("");
@@ -129,13 +132,31 @@ function TranslatorPage() {
   }, [introGraphemes.length, introMotionEnabled, introPhrase]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
+      operationRef.current += 1;
+      requestControllerRef.current?.abort();
+      requestControllerRef.current = null;
+      const recorder = recorderRef.current;
+      recorderRef.current = null;
+      if (recorder) void recorder.cancel();
       audioPlayerRef.current?.pause();
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+      audioPlayerRef.current = null;
+      audioUrlRef.current = null;
     };
   }, []);
 
+  function isCurrentOperation(operationId: number) {
+    return mountedRef.current && operationRef.current === operationId;
+  }
+
   async function startRecording() {
+    const operationId = operationRef.current + 1;
+    operationRef.current = operationId;
+    requestControllerRef.current?.abort();
+    requestControllerRef.current = null;
     setError("");
     setStandardBangla(false);
     setSpokenText("");
@@ -144,15 +165,22 @@ function TranslatorPage() {
     setPhase("starting");
 
     try {
-      recorderRef.current = await recordWav();
+      const recorder = await recordWav();
+      if (!isCurrentOperation(operationId)) {
+        await recorder.cancel();
+        return;
+      }
+      recorderRef.current = recorder;
       setPhase("recording");
     } catch (reason) {
+      if (!isCurrentOperation(operationId)) return;
       setError(reason instanceof Error ? reason.message : "Try again.");
       setPhase("idle");
     }
   }
 
   async function stopRecording() {
+    const operationId = operationRef.current;
     const recorder = recorderRef.current;
     recorderRef.current = null;
     if (!recorder) {
@@ -162,10 +190,16 @@ function TranslatorPage() {
 
     setPhase("working");
     setError("");
+    requestControllerRef.current?.abort();
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
     try {
       const audio = await recorder.stop();
-      const text = await transcribeRecording(audio);
+      if (!isCurrentOperation(operationId)) return;
+      const text = await transcribeRecording(audio, controller.signal);
+      if (!isCurrentOperation(operationId)) return;
       const result = await translateSpoken({ data: { text } });
+      if (!isCurrentOperation(operationId)) return;
 
       if (result.kind === "standard_bangla") {
         setSpokenText(text);
@@ -177,31 +211,41 @@ function TranslatorPage() {
         return;
       }
 
-      await completeTranslation(result.text);
+      await completeTranslation(result.text, undefined, operationId, controller.signal);
     } catch (reason) {
+      if (!isCurrentOperation(operationId)) return;
       setError(reason instanceof Error ? reason.message : "Try again.");
     } finally {
-      setPhase("idle");
+      if (isCurrentOperation(operationId)) setPhase("idle");
+      if (requestControllerRef.current === controller) requestControllerRef.current = null;
     }
   }
 
   async function translateToDialect(dialect: DialectId) {
+    const operationId = operationRef.current + 1;
+    operationRef.current = operationId;
+    requestControllerRef.current?.abort();
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
     setPhase("working");
     setError("");
     try {
       const result = await translateSpoken({ data: { text: spokenText, targetDialect: dialect } });
+      if (!isCurrentOperation(operationId)) return;
       if (result.kind === "translated") {
         setStandardBangla(false);
-        await completeTranslation(result.text, dialect);
+        await completeTranslation(result.text, dialect, operationId, controller.signal);
       } else if (result.kind === "error") {
         setError(result.message);
       } else {
         setError("Try again.");
       }
     } catch (reason) {
+      if (!isCurrentOperation(operationId)) return;
       setError(reason instanceof Error ? reason.message : "Try again.");
     } finally {
-      setPhase("idle");
+      if (isCurrentOperation(operationId)) setPhase("idle");
+      if (requestControllerRef.current === controller) requestControllerRef.current = null;
     }
   }
 
@@ -222,7 +266,13 @@ function TranslatorPage() {
     setAudioState("idle");
   }
 
-  async function completeTranslation(text: string, targetDialect?: DialectId) {
+  async function completeTranslation(
+    text: string,
+    targetDialect: DialectId | undefined,
+    operationId: number,
+    signal: AbortSignal,
+  ) {
+    if (!isCurrentOperation(operationId)) return;
     setTranslation(text);
     setError("");
     clearAudio();
@@ -232,11 +282,14 @@ function TranslatorPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(targetDialect ? { text, targetDialect } : { text }),
+        signal,
       });
+      if (!isCurrentOperation(operationId)) return;
       if (!response.ok) {
         let message = "Audio could not be prepared. Try again.";
         try {
           const payload: unknown = await response.json();
+          if (!isCurrentOperation(operationId)) return;
           if (isRecord(payload) && typeof payload["message"] === "string") {
             message = payload["message"];
           }
@@ -247,6 +300,7 @@ function TranslatorPage() {
       }
 
       const blob = await response.blob();
+      if (!isCurrentOperation(operationId)) return;
       if (!blob.size) throw new Error("Audio could not be prepared. Try again.");
       const audioUrl = URL.createObjectURL(blob);
       audioUrlRef.current = audioUrl;
@@ -258,9 +312,11 @@ function TranslatorPage() {
       try {
         await audioPlayer.play();
       } catch {
+        if (!isCurrentOperation(operationId)) return;
         setError("Tap the speaker to play the audio.");
       }
     } catch (reason) {
+      if (!isCurrentOperation(operationId)) return;
       setAudioState("failed");
       setError(reason instanceof Error ? reason.message : "Audio could not be prepared. Try again.");
     }
@@ -461,10 +517,10 @@ function SpeakingWomanIcon() {
   );
 }
 
-async function transcribeRecording(audio: File): Promise<string> {
+async function transcribeRecording(audio: File, signal: AbortSignal): Promise<string> {
   const formData = new FormData();
   formData.append("audio", audio, audio.name);
-  const response = await fetch("/api/transcribe", { method: "POST", body: formData });
+  const response = await fetch("/api/transcribe", { method: "POST", body: formData, signal });
   const raw = await response.text();
   let payload: unknown;
 

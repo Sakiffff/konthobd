@@ -33,6 +33,7 @@ describe("voice-first translation flow", () => {
 
     mocks.recordWav.mockResolvedValue({
       stop: async () => new File(["wav"], "recording.wav", { type: "audio/wav" }),
+      cancel: vi.fn().mockResolvedValue(undefined),
     });
     mocks.translateSpokenText
       .mockResolvedValueOnce({ kind: "standard_bangla" })
@@ -78,5 +79,44 @@ describe("voice-first translation flow", () => {
     const body = speakCall[1]?.body;
     if (typeof body !== "string") throw new Error("The speech request has no JSON body.");
     expect(JSON.parse(body)).toEqual({ text: "আঁই সিলেটি ভাষায় কইরাম", targetDialect: "sylheti" });
+  });
+
+  it("stops an active microphone session when the translator unmounts", async () => {
+    if (!TranslatorPage) throw new Error("The translator page is missing.");
+    const cancel = vi.fn().mockResolvedValue(undefined);
+    mocks.recordWav.mockResolvedValue({
+      stop: async () => new File(["wav"], "recording.wav", { type: "audio/wav" }),
+      cancel,
+    });
+
+    const { unmount } = render(<TranslatorPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+    await screen.findByRole("button", { name: "Stop recording" });
+    unmount();
+
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it("cancels microphone access that resolves after the translator has unmounted", async () => {
+    if (!TranslatorPage) throw new Error("The translator page is missing.");
+    type TestRecorder = { stop: () => Promise<File>; cancel: () => Promise<void> };
+    let resolveRecorder: ((recorder: TestRecorder) => void) | undefined;
+    const pendingRecorder = new Promise<TestRecorder>((resolve) => {
+      resolveRecorder = resolve;
+    });
+    mocks.recordWav.mockReturnValue(pendingRecorder);
+
+    const { unmount } = render(<TranslatorPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+    await waitFor(() => expect(mocks.recordWav).toHaveBeenCalledOnce());
+    unmount();
+
+    const cancel = vi.fn().mockResolvedValue(undefined);
+    if (!resolveRecorder) throw new Error("The recording request did not start.");
+    resolveRecorder({
+      stop: async () => new File(["wav"], "recording.wav", { type: "audio/wav" }),
+      cancel,
+    });
+    await waitFor(() => expect(cancel).toHaveBeenCalledOnce());
   });
 });

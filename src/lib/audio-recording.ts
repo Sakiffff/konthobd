@@ -45,7 +45,10 @@ export function encodeWav(chunks: readonly Uint8Array[], sampleRate: number): Bl
   return new Blob([buffer], { type: "audio/wav" });
 }
 
-export async function recordWav(): Promise<{ stop: () => Promise<File> }> {
+export async function recordWav(): Promise<{
+  stop: () => Promise<File>;
+  cancel: () => Promise<void>;
+}> {
   if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
     throw new Error("Voice recording is not supported by this browser.");
   }
@@ -65,18 +68,28 @@ export async function recordWav(): Promise<{ stop: () => Promise<File> }> {
     node.connect(audioContext.destination);
 
     let stopped = false;
+    const stopCapture = () => {
+      if (stopped) return false;
+      stopped = true;
+      stream.getTracks().forEach((track) => track.stop());
+      node.disconnect();
+      source.disconnect();
+      node.onaudioprocess = null;
+      return true;
+    };
+
     return {
       async stop() {
-        if (stopped) throw new Error("This recording has already ended.");
-        stopped = true;
-        stream.getTracks().forEach((track) => track.stop());
-        node.disconnect();
-        source.disconnect();
-        node.onaudioprocess = null;
+        if (!stopCapture()) throw new Error("This recording has already ended.");
         const blob = encodeWav(chunks, audioContext.sampleRate);
         await audioContext.close();
         if (blob.size < 2048) throw new Error("That recording was too short. Please try again.");
         return new File([blob], "recording.wav", { type: "audio/wav" });
+      },
+      async cancel() {
+        if (!stopCapture()) return;
+        chunks.length = 0;
+        await audioContext.close();
       },
     };
   } catch (error) {
