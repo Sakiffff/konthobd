@@ -20,6 +20,7 @@ export type Database = {
           message: string
           provider_id: string
         }
+        ComputedFields: never
         Insert: {
           blocked_at?: string
           message: string
@@ -32,6 +33,46 @@ export type Database = {
         }
         Relationships: []
       }
+      translation_examples: {
+        Row: {
+          dialect_id: string
+          embedding: unknown
+          english_text: string | null
+          regional_text: string
+          script: string
+          source_datasets: string[]
+          source_key: string
+          source_licenses: string[]
+          source_urls: string[]
+          standard_bangla: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          dialect_id: string
+          embedding: unknown
+          english_text?: string | null
+          regional_text: string
+          script: string
+          source_datasets: string[]
+          source_key: string
+          source_licenses: string[]
+          source_urls: string[]
+          standard_bangla?: string | null
+        }
+        Update: {
+          dialect_id?: string
+          embedding?: unknown
+          english_text?: string | null
+          regional_text?: string
+          script?: string
+          source_datasets?: string[]
+          source_key?: string
+          source_licenses?: string[]
+          source_urls?: string[]
+          standard_bangla?: string | null
+        }
+        Relationships: []
+      }
       translation_feedback: {
         Row: {
           created_at: string
@@ -41,6 +82,7 @@ export type Database = {
           note: string | null
           was_helpful: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dialect: string
@@ -64,7 +106,25 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      match_translation_examples: {
+        Args: {
+          query_embedding: unknown
+          requested_count?: number
+          requested_dialect?: string
+        }
+        Returns: {
+          dialect_id: string
+          english_text: string
+          regional_text: string
+          script: string
+          similarity: number
+          source_datasets: string[]
+          source_key: string
+          source_licenses: string[]
+          source_urls: string[]
+          standard_bangla: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

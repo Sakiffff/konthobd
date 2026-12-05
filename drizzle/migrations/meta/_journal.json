@@ -15,6 +15,13 @@
       "when": 1795602259938,
       "tag": "0001_persist_ai_provider_denials",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796454282295,
+      "tag": "0002_translation_memory_and_chakma",
+      "breakpoints": true
     }
   ]
 }
