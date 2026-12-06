@@ -56,6 +56,18 @@ describe("translator input limits", () => {
     ).toBe(false);
   });
 
+  it("accepts Chakma as a Bengali-script translation and playback destination", () => {
+    expect(spokenTranslationRequestSchema.safeParse({ text: "একটি কথা", targetDialect: "chakma" }).success).toBe(true);
+    expect(speechPlaybackRequestSchema.safeParse({ text: "তুই ভারী দোল", targetDialect: "chakma" }).success).toBe(true);
+    expect(
+      translationFeedbackSchema.safeParse({
+        wasHelpful: true,
+        dialect: "chakma",
+        direction: "standard_to_regional",
+      }).success,
+    ).toBe(true);
+  });
+
   it("accepts speech playback text at the translation limit and rejects blank or oversized text", () => {
     const request = { text: "a".repeat(MAX_TRANSLATION_CHARACTERS) };
 

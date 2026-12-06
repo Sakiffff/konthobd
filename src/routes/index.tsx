@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Coffee, Copy, LoaderCircle, Mic, Square, Volume2 } from "lucide-react";
+import { Check, Coffee, Copy, ExternalLink, LoaderCircle, Mic, Square, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { recordWav } from "@/lib/audio-recording";
+import { TRANSLATION_DATA_SOURCES } from "@/lib/translation-dataset-sources";
 import type { DialectId } from "@/lib/translation-config";
 import { DIALECTS } from "@/lib/translation-config";
 import { translateSpokenText } from "@/lib/translation.functions";
@@ -23,12 +24,12 @@ export const Route = createFileRoute("/")({
       { title: "RuralTranslatorApp — Speak Across Bangladesh" },
       {
         name: "description",
-        content: "Speak a regional Bangladeshi dialect and hear its translation in Standard Bangla.",
+        content: "Speak a Bangladeshi regional language or Chakma and hear its translation in Standard Bangla.",
       },
       { property: "og:title", content: "RuralTranslatorApp — Speak Across Bangladesh" },
       {
         property: "og:description",
-        content: "A voice-first translator for Bangladesh’s regional dialects and Standard Bangla.",
+        content: "A voice-first translator for Bangladesh’s regional dialects, Bengali-script Chakma, and Standard Bangla.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -51,6 +52,7 @@ const INTRO_PHRASES = [
   "রংপুরী ভাষাত কিছু কন",
   "বরিশাইল্লা ভাষাত কিছু কন",
   "ময়মনসিংহের ভাষাত কিছু কন",
+  "চাকমা ভাষায় কিছু বলুন",
 ] as const;
 
 function splitIntoGraphemes(text: string): string[] {
@@ -76,6 +78,7 @@ function TranslatorPage() {
   const [audioState, setAudioState] = useState<"idle" | "loading" | "ready" | "failed">("idle");
   const [error, setError] = useState("");
   const [supportOpen, setSupportOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
   const [introIndex, setIntroIndex] = useState(0);
   const [introCharCount, setIntroCharCount] = useState(
@@ -431,7 +434,7 @@ function TranslatorPage() {
         )}
       </div>
 
-      <footer className="mt-4 flex w-full justify-center">
+      <footer className="mt-4 flex w-full flex-wrap justify-center gap-1">
         <Dialog
           open={supportOpen}
           onOpenChange={(open) => {
@@ -487,6 +490,44 @@ function TranslatorPage() {
               <p className="text-sm font-medium text-foreground">Send Money → That’s it. Thank you ♥</p>
               <p className="text-xs text-muted-foreground">This is a placeholder number, not a payment destination.</p>
             </div>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={sourcesOpen} onOpenChange={setSourcesOpen}>
+          <DialogTrigger asChild>
+            <Button type="button" variant="link" size="sm" className="text-muted-foreground">
+              Data sources
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto p-5 sm:p-6">
+            <DialogHeader>
+              <DialogTitle>Translation data sources</DialogTitle>
+              <DialogDescription>
+                Published examples are cleaned and used as optional translation references.
+              </DialogDescription>
+            </DialogHeader>
+            <ul className="divide-y divide-border">
+              {TRANSLATION_DATA_SOURCES.map((source) => (
+                <li key={source.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
+                  <p className="text-sm font-medium text-foreground">{source.name}</p>
+                  <p className="text-xs leading-5 text-muted-foreground">{source.authors}</p>
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    {source.citation} · {source.license}
+                  </p>
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+                  >
+                    Open dataset
+                    <ExternalLink aria-hidden="true" className="size-3.5" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs leading-5 text-muted-foreground">
+              SAPTAK is shared under a non-commercial, share-alike license. Commercial use requires separate permission.
+            </p>
           </DialogContent>
         </Dialog>
       </footer>

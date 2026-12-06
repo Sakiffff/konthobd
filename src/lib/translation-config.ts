@@ -5,6 +5,7 @@ export const DIALECT_IDS = [
   "rangpuri",
   "barishal",
   "mymensingh",
+  "chakma",
 ] as const;
 
 export type DialectId = (typeof DIALECT_IDS)[number];
@@ -16,6 +17,7 @@ export const DIALECTS: ReadonlyArray<{ id: DialectId; english: string; bangla: s
   { id: "rangpuri", english: "Rangpuri", bangla: "রংপুরী" },
   { id: "barishal", english: "Barishal", bangla: "বরিশালের ভাষা" },
   { id: "mymensingh", english: "Mymensingh", bangla: "ময়মনসিংহের ভাষা" },
+  { id: "chakma", english: "Chakma", bangla: "চাকমা" },
 ];
 
 export const TRANSLATION_DIRECTIONS = ["regional_to_standard", "standard_to_regional"] as const;

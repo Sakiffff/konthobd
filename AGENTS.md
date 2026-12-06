@@ -37,3 +37,4 @@ use the editor.
 - Persist provider access denials in a private service-role-only table and stop all later calls to that provider until access is restored.
 - Keep anonymous feedback on the validated, insert-only path; store dialect, direction, rating, and optional note only, never source phrases or translations, to protect conversation privacy.
 - Call Lovable AI through `@lovable.dev/ai-gateway` in server-only helpers, using generated model contracts and SDK-native error handling.
+- Keep semantic retrieval and embedding work in server-only helpers, preserve dataset license metadata, and never persist user phrases so reference data cannot become conversation history.

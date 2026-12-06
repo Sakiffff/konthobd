@@ -81,6 +81,56 @@ describe("voice-first translation flow", () => {
     expect(JSON.parse(body)).toEqual({ text: "আঁই সিলেটি ভাষায় কইরাম", targetDialect: "sylheti" });
   });
 
+  it("translates Standard Bangla to Bengali-script Chakma before requesting speech", async () => {
+    if (!TranslatorPage) throw new Error("The translator page is missing.");
+
+    mocks.recordWav.mockResolvedValue({
+      stop: async () => new File(["wav"], "recording.wav", { type: "audio/wav" }),
+      cancel: vi.fn().mockResolvedValue(undefined),
+    });
+    mocks.translateSpokenText
+      .mockResolvedValueOnce({ kind: "standard_bangla" })
+      .mockResolvedValueOnce({ kind: "translated", text: "তুই ভারী দোল" });
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+      if (String(input) === "/api/transcribe") {
+        return {
+          ok: true,
+          text: async () => JSON.stringify({ text: "তুমি খুব সুন্দর" }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        blob: async () => new Blob(["audio"], { type: "audio/mpeg" }),
+      } as Response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal(
+      "Audio",
+      class {
+        preload = "auto";
+        currentTime = 0;
+        play = vi.fn().mockResolvedValue(undefined);
+        pause = vi.fn();
+        constructor(_source: string) {}
+      },
+    );
+
+    render(<TranslatorPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Tap to speak" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stop recording" }));
+    await screen.findByText("this was bangla, select rural language u want it to translate to");
+    fireEvent.click(screen.getByRole("button", { name: "চাকমা" }));
+
+    expect(await screen.findByText("তুই ভারী দোল")).toBeInTheDocument();
+    await waitFor(() => expect(fetchMock.mock.calls.some(([input]) => String(input) === "/api/speak")).toBe(true));
+    const speakCall = fetchMock.mock.calls.find(([input]) => String(input) === "/api/speak");
+    if (!speakCall) throw new Error("No speech request was made for Chakma.");
+    const body = speakCall[1]?.body;
+    if (typeof body !== "string") throw new Error("The Chakma speech request has no JSON body.");
+    expect(JSON.parse(body)).toEqual({ text: "তুই ভারী দোল", targetDialect: "chakma" });
+  });
+
   it("stops an active microphone session when the translator unmounts", async () => {
     if (!TranslatorPage) throw new Error("The translator page is missing.");
     const cancel = vi.fn().mockResolvedValue(undefined);

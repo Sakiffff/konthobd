@@ -1,0 +1,42 @@
+export const TRANSLATION_DATA_SOURCES = [
+  {
+    id: "saptak",
+    name: "SAPTAK",
+    authors: "Rakib Ullah Rakib, Ruhul Islam, and Tanbir Ahmed",
+    citation: "Mendeley Data, version 1 (2026), DOI 10.17632/v9cf66fk2t.1",
+    license: "CC BY-NC-SA 4.0",
+    url: "https://data.mendeley.com/datasets/v9cf66fk2t/1",
+  },
+  {
+    id: "chakmabridge",
+    name: "ChakmaBridge",
+    authors: "Md Abdur Rahman, Md Tofael Ahmed Bhuiyan, and Abdul Kadar Muhammad Masum",
+    citation: "Mendeley Data, version 1 (2026), DOI 10.17632/gjhk4jmbfy.1",
+    license: "CC BY 4.0",
+    url: "https://data.mendeley.com/datasets/gjhk4jmbfy/1",
+  },
+  {
+    id: "ilc-bd",
+    name: "ILC-BD",
+    authors: "Md. Ezharul Islam, Mubasher Adnan Jihad, Asmaul Shahana Begum, Md. Masum Bhuiyan, and Md Shamim Imtiaz",
+    citation: "Mendeley Data, version 1 (2026), DOI 10.17632/87nx99n8n3.1",
+    license: "CC BY 4.0",
+    url: "https://data.mendeley.com/datasets/87nx99n8n3/1",
+  },
+  {
+    id: "onubad",
+    name: "ONUBAD",
+    authors: "Nusrat Sultana, Rumana Yasmin, Bijon Mallik, and Mohammad Shorif Uddin",
+    citation: "Mendeley Data, version 2 (2024), DOI 10.17632/6ft99kf89b.2",
+    license: "CC BY 4.0",
+    url: "https://data.mendeley.com/datasets/6ft99kf89b/2",
+  },
+  {
+    id: "kothon",
+    name: "Kothon",
+    authors: "Md. Atique Faisal, Farhan Sadaf, Dipta Chowdhury, H.M. Azrof, and Monojit Paul Tanmay",
+    citation: "Mendeley Data, version 4 (2026), DOI 10.17632/2fv6vf9v2z.4",
+    license: "CC BY 4.0",
+    url: "https://data.mendeley.com/datasets/2fv6vf9v2z/4",
+  },
+] as const;
