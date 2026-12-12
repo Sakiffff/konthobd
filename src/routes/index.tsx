@@ -1,7 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Coffee, Copy, ExternalLink, LoaderCircle, Mic, Square, Volume2 } from "lucide-react";
+import {
+  Check,
+  Coffee,
+  Copy,
+  Download,
+  ExternalLink,
+  LoaderCircle,
+  Mic,
+  Share2,
+  Square,
+  Volume2,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+
+import {
+  downloadBlob,
+  encodeMp3,
+  extensionForAudio,
+  shareAudioFile,
+} from "@/lib/audio-export";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -68,6 +86,7 @@ function TranslatorPage() {
   const recorderRef = useRef<Recording | null>(null);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const exportFileRef = useRef<{ blob: Blob; ext: string } | null>(null);
   const mountedRef = useRef(false);
   const operationRef = useRef(0);
   const requestControllerRef = useRef<AbortController | null>(null);
@@ -75,6 +94,8 @@ function TranslatorPage() {
   const [standardBangla, setStandardBangla] = useState(false);
   const [spokenText, setSpokenText] = useState("");
   const [translation, setTranslation] = useState("");
+  const [exportState, setExportState] = useState<"idle" | "preparing" | "ready">("idle");
+  const [exportNotice, setExportNotice] = useState("");
   const [audioState, setAudioState] = useState<"idle" | "loading" | "ready" | "failed">("idle");
   const [error, setError] = useState("");
   const [supportOpen, setSupportOpen] = useState(false);
@@ -265,7 +286,10 @@ function TranslatorPage() {
     const currentUrl = audioUrlRef.current;
     audioPlayerRef.current = null;
     audioUrlRef.current = null;
+    exportFileRef.current = null;
     if (currentUrl) URL.revokeObjectURL(currentUrl);
+    setExportState("idle");
+    setExportNotice("");
     setAudioState("idle");
   }
 
@@ -311,6 +335,7 @@ function TranslatorPage() {
       audioPlayer.preload = "auto";
       audioPlayerRef.current = audioPlayer;
       setAudioState("ready");
+      void prepareExport(blob, operationId);
 
       try {
         await audioPlayer.play();
@@ -322,6 +347,43 @@ function TranslatorPage() {
       if (!isCurrentOperation(operationId)) return;
       setAudioState("failed");
       setError(reason instanceof Error ? reason.message : "Audio could not be prepared. Try again.");
+    }
+  }
+
+  async function prepareExport(blob: Blob, operationId: number) {
+    setExportState("preparing");
+    let file = { blob, ext: extensionForAudio(blob.type) };
+    try {
+      file = { blob: await encodeMp3(blob), ext: "mp3" };
+    } catch {
+      // Keep the original audio format if MP3 conversion is not possible on this device.
+    }
+    if (!isCurrentOperation(operationId)) return;
+    exportFileRef.current = file;
+    setExportState("ready");
+  }
+
+  function downloadAudio() {
+    const file = exportFileRef.current;
+    if (!file) return;
+    downloadBlob(file.blob, `konthobd-translation.${file.ext}`);
+    setExportNotice(
+      file.ext === "mp3" ? "" : "MP3 conversion isn't available on this device, so the audio was saved in its original format.",
+    );
+  }
+
+  async function shareAudio() {
+    const file = exportFileRef.current;
+    if (!file) return;
+    const filename = `konthobd-translation.${file.ext}`;
+    const result = await shareAudioFile(
+      new File([file.blob], filename, { type: file.blob.type || "audio/mpeg" }),
+    );
+    if (result === "unsupported") {
+      downloadBlob(file.blob, filename);
+      setExportNotice("Sharing isn't available in this browser, so the audio was downloaded. Send it from your files.");
+    } else {
+      setExportNotice("");
     }
   }
 
@@ -408,26 +470,56 @@ function TranslatorPage() {
         )}
 
         {translation && (
-          <div className="kb-fade flex w-full max-w-md items-start justify-center gap-2">
-            <p className="font-display min-w-0 flex-1 whitespace-pre-wrap text-center text-3xl leading-snug sm:text-4xl" lang="bn" dir="auto" aria-live="polite">
-              {translation}
-            </p>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled={audioState !== "ready"}
-              onClick={replayTranslation}
-              aria-label={audioState === "ready" ? "Replay translation audio" : "Preparing translation audio"}
-              title={audioState === "ready" ? "Replay audio" : "Preparing audio"}
-              className="mt-1 shrink-0"
-            >
-              {audioState === "loading" ? (
-                <LoaderCircle aria-hidden="true" className="animate-spin" />
-              ) : (
-                <Volume2 aria-hidden="true" />
-              )}
-            </Button>
+          <div className="kb-fade flex w-full max-w-md flex-col items-center gap-3">
+            <div className="flex w-full items-start justify-center gap-2">
+              <p className="font-display min-w-0 flex-1 whitespace-pre-wrap text-center text-3xl leading-snug sm:text-4xl" lang="bn" dir="auto" aria-live="polite">
+                {translation}
+              </p>
+              <div className="mt-1 flex shrink-0 flex-col gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  disabled={audioState !== "ready"}
+                  onClick={replayTranslation}
+                  aria-label={audioState === "ready" ? "Replay translation audio" : "Preparing translation audio"}
+                  title={audioState === "ready" ? "Replay audio" : "Preparing audio"}
+                >
+                  {audioState === "loading" ? (
+                    <LoaderCircle aria-hidden="true" className="animate-spin" />
+                  ) : (
+                    <Volume2 aria-hidden="true" />
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  disabled={audioState !== "ready" || exportState !== "ready"}
+                  onClick={downloadAudio}
+                  aria-label="Download audio"
+                  title="Download audio"
+                >
+                  <Download aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  disabled={audioState !== "ready" || exportState !== "ready"}
+                  onClick={() => void shareAudio()}
+                  aria-label="Share audio"
+                  title="Share audio"
+                >
+                  <Share2 aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+            {exportNotice && (
+              <p className="max-w-xs text-xs leading-5 text-muted-foreground" role="status">
+                {exportNotice}
+              </p>
+            )}
           </div>
         )}
         {translation && spokenText && !standardBangla && (

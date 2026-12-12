@@ -123,6 +123,9 @@ describe("voice-first translation flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "চাকমা" }));
 
     expect(await screen.findByText("তুই ভারী দোল")).toBeInTheDocument();
+    // Audio tools sit under the speaker icon and unlock once the file is ready.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Download audio" })).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Share audio" })).toBeEnabled();
     await waitFor(() => expect(fetchMock.mock.calls.some(([input]) => String(input) === "/api/speak")).toBe(true));
     const speakCall = fetchMock.mock.calls.find(([input]) => String(input) === "/api/speak");
     if (!speakCall) throw new Error("No speech request was made for Chakma.");
