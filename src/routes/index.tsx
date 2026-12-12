@@ -42,7 +42,7 @@ type Recording = Awaited<ReturnType<typeof recordWav>>;
 type Phase = "idle" | "starting" | "recording" | "working";
 type CopyStatus = "idle" | "copied" | "failed";
 
-const EXAMPLE_BKASH_NUMBER = "01XXXXXXXXX";
+const EXAMPLE_BKASH_NUMBER = "01819103212";
 const DEFAULT_INTRO_PHRASE = "বাংলায় কিছু বলে দেখেন";
 const INTRO_PHRASES = [
   DEFAULT_INTRO_PHRASE,
