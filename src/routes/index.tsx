@@ -1,16 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  ArrowRight,
-  Check,
-  Coffee,
-  Copy,
-  ExternalLink,
-  LoaderCircle,
-  Mic,
-  Square,
-  Volume2,
-} from "lucide-react";
+import { Check, Coffee, Copy, ExternalLink, LoaderCircle, Mic, Square, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -354,108 +344,26 @@ function TranslatorPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[100svh] w-full max-w-xl flex-col px-6 pt-6 pb-4">
-      <header className="flex items-center gap-2.5">
+    <main className="flex min-h-[100svh] flex-col items-center px-5 pt-6 pb-5 text-center">
+      <header className="flex w-full max-w-md items-center gap-2.5 self-center">
         <img src="/logo.png" alt="" className="size-9 object-contain" />
         <span className="text-base font-semibold tracking-tight">Konthobd</span>
       </header>
-
-      <div className="flex flex-1 flex-col justify-center gap-10 py-10">
-        <p
-          className={
-            "font-display min-h-[2.4em] leading-[1.2] tracking-tight transition-[font-size,color] duration-300 " +
-            (translation || standardBangla
-              ? "text-xl text-muted-foreground"
-              : "text-[2.5rem] text-foreground sm:text-5xl")
-          }
-          lang="bn"
-          dir="auto"
-          aria-live="off"
-        >
-          <span className={introFading ? "speech-intro-text is-fading" : "speech-intro-text"}>
-            {introGraphemes.slice(0, introCharCount).join("")}
-          </span>
-          {introMotionEnabled && <span className="speech-intro-caret" aria-hidden="true" />}
-        </p>
-
-        {standardBangla && (
-          <section className="kb-fade" aria-live="polite">
-            <p className="mb-3 text-sm text-muted-foreground">
-              this was bangla, select rural language u want it to translate to
-            </p>
-            <ul className="divide-y divide-border border-y border-border">
-              {DIALECTS.map((dialect) => (
-                <li key={dialect.id}>
-                  <button
-                    type="button"
-                    disabled={phase !== "idle"}
-                    onClick={() => void translateToDialect(dialect.id)}
-                    aria-label={dialect.bangla}
-                    className="kb-row"
-                    lang="bn"
-                  >
-                    <span className="font-display text-2xl">{dialect.bangla}</span>
-                    <span className="text-sm text-muted-foreground" lang="en">
-                      {dialect.english}
-                    </span>
-                    <ArrowRight aria-hidden="true" className="kb-arrow size-5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {translation && (
-          <section className="kb-fade border-t border-foreground pt-5">
-            <p
-              className="font-display whitespace-pre-wrap text-[2.5rem] leading-[1.2] tracking-tight sm:text-5xl"
-              lang="bn"
-              dir="auto"
-              aria-live="polite"
-            >
-              {translation}
-            </p>
-            <button
-              type="button"
-              disabled={audioState !== "ready"}
-              onClick={replayTranslation}
-              aria-label={audioState === "ready" ? "Replay translation audio" : "Preparing translation audio"}
-              title={audioState === "ready" ? "Replay audio" : "Preparing audio"}
-              className="mt-6 inline-flex h-11 items-center gap-2 rounded-lg border border-foreground/25 px-4 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-60"
-            >
-              {audioState === "loading" ? (
-                <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
-              ) : (
-                <Volume2 aria-hidden="true" className="size-5" />
-              )}
-              <span aria-hidden="true">{audioState === "ready" ? "Listen again" : "Preparing"}</span>
-            </button>
-            {spokenText && !standardBangla && (
-              <button
-                type="button"
-                disabled={phase !== "idle"}
-                onClick={() => setStandardBangla(true)}
-                className="mt-6 ml-5 text-sm font-medium text-primary underline underline-offset-4 disabled:opacity-50"
-              >
-                Choose another language
-              </button>
-            )}
-          </section>
-        )}
-
-        {error && (
+      <div className="flex w-full flex-1 flex-col items-center justify-center gap-9">
+        <div className="flex flex-col items-center gap-2">
           <p
-            className="border-l-2 border-destructive pl-3 text-sm text-destructive"
-            role="alert"
-            aria-live="assertive"
+            className="font-display min-h-8 max-w-full text-xl leading-8 text-foreground sm:text-2xl"
+            lang="bn"
+            dir="auto"
+            aria-live="off"
           >
-            {error}
+            <span className={introFading ? "speech-intro-text is-fading" : "speech-intro-text"}>
+              {introGraphemes.slice(0, introCharCount).join("")}
+            </span>
+            {introMotionEnabled && <span className="speech-intro-caret" aria-hidden="true" />}
           </p>
-        )}
-      </div>
+        </div>
 
-      <div className="flex items-center gap-5 pb-6">
         <button
           type="button"
           data-phase={phase}
@@ -467,26 +375,80 @@ function TranslatorPage() {
           {phase === "starting" || phase === "working" ? (
             <LoaderCircle aria-hidden="true" className="size-8 animate-spin" />
           ) : phase === "recording" ? (
-            <Square aria-hidden="true" className="size-6 fill-current" />
+            <Square aria-hidden="true" className="size-7 fill-current" />
           ) : (
             <Mic aria-hidden="true" className="size-8" />
           )}
+          <span className="text-sm font-medium">
+            {phase === "recording" ? "stop" : phase === "idle" ? "tap to speak" : <span className="sr-only">Please wait</span>}
+          </span>
         </button>
-        <p className="text-sm leading-5 text-muted-foreground" aria-live="polite">
-          {phase === "recording" ? (
-            <>
-              <span className="kb-dot" aria-hidden="true" />
-              Listening. Tap to stop.
-            </>
-          ) : phase === "idle" ? (
-            "Tap to speak"
-          ) : (
-            "Working on it…"
-          )}
-        </p>
+
+        {standardBangla && (
+          <section className="kb-fade flex w-full max-w-md flex-col items-center gap-5" aria-live="polite">
+            <p className="text-base leading-7 text-muted-foreground">
+              this was bangla, select rural language u want it to translate to
+            </p>
+            <div className="grid w-full grid-cols-2 gap-2">
+              {DIALECTS.map((dialect) => (
+                <Button
+                  key={dialect.id}
+                  type="button"
+                  variant="outline"
+                  disabled={phase !== "idle"}
+                  onClick={() => void translateToDialect(dialect.id)}
+                  className="h-12 rounded-xl border-white/15 bg-white/[0.04] font-display text-lg text-foreground transition-colors hover:border-primary hover:bg-primary/25"
+                  lang="bn"
+                >
+                  {dialect.bangla}
+                </Button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {translation && (
+          <div className="kb-fade flex w-full max-w-md items-start justify-center gap-2">
+            <p className="font-display min-w-0 flex-1 whitespace-pre-wrap text-center text-3xl leading-snug sm:text-4xl" lang="bn" dir="auto" aria-live="polite">
+              {translation}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={audioState !== "ready"}
+              onClick={replayTranslation}
+              aria-label={audioState === "ready" ? "Replay translation audio" : "Preparing translation audio"}
+              title={audioState === "ready" ? "Replay audio" : "Preparing audio"}
+              className="mt-1 shrink-0"
+            >
+              {audioState === "loading" ? (
+                <LoaderCircle aria-hidden="true" className="animate-spin" />
+              ) : (
+                <Volume2 aria-hidden="true" />
+              )}
+            </Button>
+          </div>
+        )}
+        {translation && spokenText && !standardBangla && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={phase !== "idle"}
+            onClick={() => setStandardBangla(true)}
+            className="rounded-xl border-white/15 bg-white/[0.04] hover:bg-white/10"
+          >
+            Choose another language
+          </Button>
+        )}
+        {error && (
+          <p className="max-w-md text-sm text-destructive" role="alert" aria-live="assertive">
+            {error}
+          </p>
+        )}
       </div>
 
-      <footer className="flex w-full flex-wrap gap-x-2 border-t border-border pt-2">
+      <footer className="mt-4 flex w-full flex-wrap justify-center gap-1">
         <Dialog
           open={supportOpen}
           onOpenChange={(open) => {
