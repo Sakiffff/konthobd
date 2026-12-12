@@ -459,7 +459,7 @@ function TranslatorPage() {
             </DialogHeader>
 
             <div className="space-y-3 rounded-lg border border-border bg-muted/50 p-4 text-left">
-              <p className="text-sm text-muted-foreground">Example bKash Personal number</p>
+              <p className="text-sm text-muted-foreground">Our Bkash number</p>
               <p className="break-all text-center font-mono text-xl font-semibold text-foreground">
                 {EXAMPLE_BKASH_NUMBER}
               </p>
@@ -487,8 +487,8 @@ function TranslatorPage() {
             </div>
 
             <div className="space-y-1 text-center">
-              <p className="text-sm font-medium text-foreground">Send Money → That’s it. Thank you ♥</p>
-              <p className="text-xs text-muted-foreground">This is a placeholder number, not a payment destination.</p>
+              <p className="text-sm font-medium text-foreground">Use "Send Money" option, Thank you ♥</p>
+              <p className="text-xs text-muted-foreground"></p>
             </div>
           </DialogContent>
         </Dialog>
