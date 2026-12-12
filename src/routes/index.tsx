@@ -344,12 +344,16 @@ function TranslatorPage() {
   }
 
   return (
-    <main className="flex min-h-[100svh] flex-col items-center px-5 pt-8 pb-5 text-center">
-      <div className="flex w-full flex-1 flex-col items-center justify-center gap-8">
-        <div className="flex flex-col items-center gap-2">
-          <SpeakingWomanIcon />
+    <main className="relative flex min-h-[100svh] flex-col items-center px-5 pt-6 pb-5 text-center">
+      <div className="kb-ambient" aria-hidden="true" />
+      <header className="kb-rise flex w-full max-w-md items-center gap-2.5 self-center">
+        <img src="/logo.png" alt="" className="size-10 object-contain" />
+        <span className="text-xl font-semibold tracking-tight">Konthobd</span>
+      </header>
+      <div className="flex w-full flex-1 flex-col items-center justify-center gap-9">
+        <div className="kb-rise flex flex-col items-center gap-2" style={{ animationDelay: "120ms" }}>
           <p
-            className="min-h-6 max-w-full text-sm leading-6 text-foreground"
+            className="min-h-8 max-w-full text-lg leading-8 text-foreground sm:text-xl"
             lang="bn"
             dir="auto"
             aria-live="off"
@@ -361,39 +365,44 @@ function TranslatorPage() {
           </p>
         </div>
 
-        <Button
+        <button
           type="button"
+          data-phase={phase}
           disabled={phase === "starting" || phase === "working"}
           onClick={handleSpeakButton}
           aria-label={phase === "recording" ? "Stop recording" : "Tap to speak"}
-          className="flex size-44 shrink-0 flex-col items-center justify-center gap-3 rounded-full shadow-none"
+          className="kb-orb kb-rise shrink-0"
+          style={{ animationDelay: "240ms" }}
         >
-          {phase === "starting" || phase === "working" ? (
-            <LoaderCircle aria-hidden="true" className="size-7 animate-spin" />
-          ) : phase === "recording" ? (
-            <Square aria-hidden="true" className="size-6 fill-current" />
-          ) : (
-            <Mic aria-hidden="true" className="size-7" />
-          )}
-          <span className="text-sm font-medium">
-            {phase === "recording" ? "stop" : phase === "idle" ? "tap to speak" : <span className="sr-only">Please wait</span>}
+          <span className="flex flex-col items-center justify-center gap-2">
+            {phase === "starting" || phase === "working" ? (
+              <LoaderCircle aria-hidden="true" className="size-8 animate-spin" />
+            ) : phase === "recording" ? (
+              <Square aria-hidden="true" className="size-7 fill-current" />
+            ) : (
+              <Mic aria-hidden="true" className="size-9" />
+            )}
+            <span className="text-sm font-medium tracking-wide">
+              {phase === "recording" ? "stop" : phase === "idle" ? "tap to speak" : <span className="sr-only">Please wait</span>}
+            </span>
           </span>
-        </Button>
+        </button>
 
         {standardBangla && (
-          <section className="flex w-full max-w-md flex-col items-center gap-5" aria-live="polite">
-            <p className="text-base leading-7 text-foreground">
+          <section className="kb-pop flex w-full max-w-md flex-col items-center gap-5" aria-live="polite">
+            <p className="text-base leading-7 text-muted-foreground">
               this was bangla, select rural language u want it to translate to
             </p>
-            <div className="grid w-full grid-cols-2 gap-2">
-              {DIALECTS.map((dialect) => (
+            <div className="grid w-full grid-cols-2 gap-3">
+              {DIALECTS.map((dialect, index) => (
                 <Button
                   key={dialect.id}
                   type="button"
                   variant="outline"
                   disabled={phase !== "idle"}
                   onClick={() => void translateToDialect(dialect.id)}
-                  className="h-12 text-base"
+                  className="kb-pop h-14 rounded-2xl border-white/10 bg-white/5 text-lg text-foreground transition-colors hover:border-primary/60 hover:bg-primary/25"
+                  style={{ animationDelay: `${index * 45}ms` }}
                   lang="bn"
                 >
                   {dialect.bangla}
@@ -404,7 +413,7 @@ function TranslatorPage() {
         )}
 
         {translation && (
-          <div className="flex w-full max-w-3xl items-start justify-center gap-2">
+          <div className="kb-glass kb-pop flex w-full max-w-md items-start justify-center gap-2 rounded-3xl p-5 sm:p-6">
             <p className="min-w-0 flex-1 whitespace-pre-wrap text-center text-2xl font-medium leading-relaxed sm:text-3xl" lang="bn" dir="auto" aria-live="polite">
               {translation}
             </p>
@@ -416,7 +425,7 @@ function TranslatorPage() {
               onClick={replayTranslation}
               aria-label={audioState === "ready" ? "Replay translation audio" : "Preparing translation audio"}
               title={audioState === "ready" ? "Replay audio" : "Preparing audio"}
-              className="mt-1 shrink-0"
+              className="mt-1 shrink-0 rounded-full text-foreground hover:bg-white/10"
             >
               {audioState === "loading" ? (
                 <LoaderCircle aria-hidden="true" className="animate-spin" />
@@ -426,18 +435,19 @@ function TranslatorPage() {
             </Button>
           </div>
         )}
-{translation && spokenText && !standardBangla && (
-  <Button
-    type="button"
-    variant="outline"
-    disabled={phase !== "idle"}
-    onClick={() => setStandardBangla(true)}
-  >
-    Choose another language
-  </Button>
-)}
+        {translation && spokenText && !standardBangla && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={phase !== "idle"}
+            onClick={() => setStandardBangla(true)}
+            className="kb-pop rounded-full border-white/15 bg-white/5 px-5 hover:bg-white/10"
+          >
+            Choose another language
+          </Button>
+        )}
         {error && (
-          <p className="max-w-md text-sm text-destructive" role="alert" aria-live="assertive">
+          <p className="kb-pop max-w-md rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-sm text-destructive" role="alert" aria-live="assertive">
             {error}
           </p>
         )}
@@ -541,29 +551,6 @@ function TranslatorPage() {
         </Dialog>
       </footer>
     </main>
-  );
-}
-
-function SpeakingWomanIcon() {
-  return (
-    <svg
-      viewBox="0 0 88 72"
-      className="h-16 w-[4.5rem] text-muted-foreground"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="12"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <g transform="translate(-17.9 -26) scale(.155)">
-        <path d="M447 338c2 14 18 34 31 51 6 8 5 14-2 19l-20 8 6 13c2 4-1 7-6 10l-18 10 18 12c4 3 4 6 0 10l-14 12-2 27c-1 20-6 27-23 25l-37-4c-16-1-24 5-26 23l-8 62-137-21 25-74c7-26 4-48-14-69-32-37-47-79-38-127 7-38 37-79 79-103 31-18 70-24 103-14 37 11 64 40 75 80 6 21 9 42 7 60Z" />
-        <path className="speech-echo speech-echo--inner" d="M510 423c20 17 20 54 0 73" />
-        <path className="speech-echo speech-echo--middle" d="M543 395c33 34 33 72 0 100" />
-        <path className="speech-echo speech-echo--outer" d="M579 364c53 54 53 130 0 193" />
-      </g>
-    </svg>
   );
 }
 
