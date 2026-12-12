@@ -426,7 +426,16 @@ function TranslatorPage() {
             </Button>
           </div>
         )}
-
+{translation && spokenText && !standardBangla && (
+  <Button
+    type="button"
+    variant="outline"
+    disabled={phase !== "idle"}
+    onClick={() => setStandardBangla(true)}
+  >
+    Choose another language
+  </Button>
+)}
         {error && (
           <p className="max-w-md text-sm text-destructive" role="alert" aria-live="assertive">
             {error}
